@@ -79,7 +79,10 @@ function formatWatchInput(raw) {
       }
       const name = match[0]
       i += name.length
-      if (['frac', 'dfrac', 'tfrac'].includes(name)) return factor(argument()) + '/' + factor(argument())
+      if (['frac', 'dfrac', 'tfrac'].includes(name)) {
+        const quotient = factor(argument()) + '/' + factor(argument())
+        return /^\s*[\^_²³]/.test(input.slice(i)) ? '(' + quotient + ')' : quotient
+      }
       if (name === 'sqrt') {
         const degree = group('[', ']')
         return 'кр' + (degree && degree !== '2' ? degree : '') + '(' + argument() + ')'
