@@ -534,7 +534,7 @@
     <option value="anthropic/claude-opus-5">Claude Opus 5</option>
     <option value="google/gemini-4-carbon" selected>Gemini 4 Carbon</option>
   </select>
-  <dialog id="cameraView" aria-label="Камера. Для выхода смахните влево или вниз." oncancel="event.preventDefault(); cancelShooting()">
+  <dialog id="cameraView" aria-label="Камера. Для выхода смахните вправо, влево или вниз." oncancel="event.preventDefault(); cancelShooting()">
     <video id="cameraPreview" autoplay muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
     <button id="shutter" type="button" aria-label="Снять и отправить" onclick="captureInline()" disabled></button>
   </dialog>
@@ -3620,9 +3620,9 @@
         const dx = event.clientX - swipeStart.x
         const dy = event.clientY - swipeStart.y
         swipeStart = null
-        const left = dx <= -72 && -dx >= Math.abs(dy)
+        const horizontal = Math.abs(dx) >= 72 && Math.abs(dx) >= Math.abs(dy)
         const down = dy >= 72 && dy >= Math.abs(dx)
-        if (left || down) cancelShooting()
+        if (horizontal || down) cancelShooting()
       })
       window.addEventListener('pagehide', stopHiddenCamera)
       document.addEventListener('visibilitychange', () => {
