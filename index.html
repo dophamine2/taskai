@@ -5,7 +5,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#1488ED">
@@ -51,6 +51,8 @@
       flex-direction: column;
       align-items: center;
       padding: 0 16px 40px;
+      padding-top: env(safe-area-inset-top);
+      padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
       font-size: 14px;
       -webkit-font-smoothing: antialiased;
     }
@@ -143,7 +145,7 @@
     .btn-mint-soft { background: var(--mint-soft); color: var(--ink); }
     .btn-mint-soft:active { background: #D2F870; }
 
-    /* Серия листов 2/3/4 — «места», как выбор кресла: квадраты той же высоты, что «Фото». */
+    /* Число листов в серии. */
     .seat {
       flex: 0 0 52px;
       width: 52px;
@@ -157,8 +159,6 @@
       font-variant-numeric: tabular-nums;
     }
     .seat:active { background: var(--fill); }
-    /* «Снимок 2 из 3» не влезает рядом с тремя квадратами при обычных полях. */
-    #shootBtn[data-state="series"] { background: var(--btn-dark); color: #fff; padding-left: 8px; padding-right: 8px; font-size: 14px; white-space: nowrap; }
 
     /* ---------- Голос ---------- */
     .voice { display: flex; flex-direction: column; gap: 10px; }
@@ -367,7 +367,7 @@
       font-size: 13px;
       font-weight: 600;
     }
-    #notifBtn[data-state="on"] { background: var(--mint-soft); color: var(--ink); }
+    #notifBtn[data-state="on"], #cameraAccess[data-state="on"] { background: var(--mint-soft); color: var(--ink); }
     #notifBtn[data-state="blocked"] { background: var(--danger-soft); color: var(--danger); }
     .field {
       width: 100%;
@@ -388,16 +388,31 @@
     .modal .btn { flex: none; }
     .modal-close { width: 100%; }
 
-    #cameraPanel { display: none; flex-direction: column; gap: 8px; }
-    #cameraPreview {
-      display: none; width: 100%; max-height: 48vh; max-height: 48svh;
-      object-fit: contain; background: var(--ink); border-radius: var(--r-btn);
+    #cameraError { font-size: 13px; line-height: 1.4; color: var(--danger); padding-bottom: 12px; }
+    #cameraError:empty { display: none; }
+    html.camera-open, html.camera-open body { overflow: hidden; overscroll-behavior: none; }
+    #cameraView {
+      position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh;
+      max-width: none; max-height: none; border: 0; padding: 0; margin: 0;
+      background: #000; overflow: hidden; touch-action: none; user-select: none;
+      -webkit-user-select: none; -webkit-touch-callout: none;
     }
-    .camera-info { display: flex; align-items: center; gap: 8px; }
-    #cameraHint { flex: 1; color: var(--ink-2); font-size: 13px; line-height: 1.4; }
-    #cameraCancel { flex: none; padding-inline: 12px; }
-    #cameraFallback { display: none; }
-    #dropZone[data-capturing] .seat { display: none; }
+    #cameraView::backdrop { background: #000; }
+    #cameraPreview {
+      display: block; width: 100%; height: 100%; object-fit: cover;
+      object-position: center; pointer-events: none;
+    }
+    #shutter {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      width: 76px; height: 76px; border-radius: 50%; border: 3px solid #fff;
+      padding: 4px; background: rgba(0,0,0,.24); appearance: none;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.15);
+    }
+    #shutter::before { content: ''; display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
+    #shutter:disabled::before { opacity: .48; }
+    #shutter:active::before { transform: scale(.9); }
+    #shutter:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px; }
 
     #photoScreen { display: flex; flex-direction: column; align-items: center; width: 100%; }
     #hideSolutionsBtn[data-state="on"] { background: var(--mint-soft); color: var(--ink); }
@@ -415,7 +430,7 @@
     .field-pill { max-width: 62%; }
     @media (max-width: 359px) {
       .seat { flex-basis: 42px; width: 42px; }
-      #shootBtn, #againBtn { padding-inline: 5px; }
+      #shootBtn { padding-inline: 5px; }
       .modal-group { padding-inline: 10px; }
       .modal-row { gap: 6px; }
       .field-pill { padding-left: 6px; padding-right: 22px; background-position: right 5px center; }
@@ -440,24 +455,14 @@
 
   <div id="photoScreen">
 
-  <input type="file" accept="image/*" capture="environment" id="camera" style="display:none" onchange="onPhotoInput(this)" oncancel="if (!shotsCollected.length) cancelShooting()">
   <input type="file" accept="image/*" multiple id="gallery" style="display:none" onchange="onPhotoInput(this)">
 
   <div class="card" id="dropZone">
     <div class="row">
-      <button class="btn btn-mint" id="shootBtn" onclick="shootButtonAction()">Фото</button>
-      <button class="btn btn-mint" id="againBtn" onclick="startShooting(1)" style="display:none">Фото</button>
+      <button class="btn btn-mint" id="shootBtn" onclick="startShooting(1)">Фото</button>
       <button class="seat" onclick="startShooting(2)" title="2 листа">2</button>
       <button class="seat" onclick="startShooting(3)" title="3 листа">3</button>
       <button class="seat" onclick="startShooting(4)" title="4 листа">4</button>
-    </div>
-    <div id="cameraPanel">
-      <div class="camera-info">
-        <span id="cameraHint" role="status"></span>
-        <button class="btn btn-soft btn-sm" id="cameraCancel" type="button" onclick="cancelShooting()">Отмена</button>
-      </div>
-      <video id="cameraPreview" autoplay muted playsinline disablepictureinpicture aria-label="Задняя камера"></video>
-      <button class="btn btn-dark btn-sm" id="cameraFallback" type="button" onclick="useSystemCamera()">Открыть системную камеру</button>
     </div>
     <button class="btn btn-soft btn-sm" id="galleryBtn" onclick="cancelShooting(); document.getElementById('gallery').click()">Загрузить из галереи</button>
     <button class="btn btn-soft btn-sm" id="savePhotoBtn" onclick="savePhoto()" style="display:none">Скачать фото</button>
@@ -529,6 +534,10 @@
     <option value="anthropic/claude-opus-5">Claude Opus 5</option>
     <option value="google/gemini-4-carbon" selected>Gemini 4 Carbon</option>
   </select>
+  <dialog id="cameraView" aria-label="Камера. Для выхода смахните вниз." oncancel="event.preventDefault(); cancelShooting()">
+    <video id="cameraPreview" autoplay muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+    <button id="shutter" type="button" aria-label="Снять и отправить" onclick="captureInline()" disabled></button>
+  </dialog>
   <div class="modal-overlay" id="settingsModal" onclick="closeSettings(event)">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="grabber"></div>
@@ -547,6 +556,11 @@
             <option value="russian">Русский</option>
           </select>
         </div>
+        <div class="modal-row">
+          <span class="modal-key">Камера</span>
+          <button class="pill-btn" id="cameraAccess" type="button" onclick="requestCameraAccess()">Разрешить</button>
+        </div>
+        <p id="cameraError" role="alert"></p>
         <div class="modal-row" id="micRow" style="display:none">
           <span class="modal-key">Микрофон</span>
           <select id="micSelect" class="field-pill" onchange="onMicChange(this.value)" style="max-width:180px"></select>
@@ -651,6 +665,7 @@
     function initialize() {
       document.getElementById('settingsModal').classList.add('open')
       setupDropZone()
+      setupCamera()
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => setText('watchStatus', 'Не удалось включить службу уведомлений.'))
       updateNotifBtn()
       loadApiKeys()
@@ -3185,7 +3200,7 @@
     const SUBJECT_VIEW_NODES = [
       ['tasksList', true], ['taskBtnsBar', true], ['resultCard', true], ['errorCard', true],
       ['tasksHeader', false], ['resultHeader', false], ['resultResendBtn', false], ['halfBtns', false],
-      ['shootBtn', false], ['againBtn', false], ['savePhotoBtn', false]
+      ['savePhotoBtn', false]
     ]
     const subjectViews = {}
     let pristineView = null
@@ -3544,177 +3559,186 @@
       }
     }
 
-    // На iPhone один тап запускает заднюю камеру и снимает первый лист.
-    // Держим поток только между листами одной серии и только на видимой странице.
-    const inlineCamera = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    // Доступ проверяем в настройках. Не держим камеру включённой между съёмками.
+    const cameraConstraints = {
+      audio: false,
+      video: {
+        facingMode: /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+          ? { exact: 'environment' } : { ideal: 'environment' },
+        width: { ideal: 2400 }, height: { ideal: 1800 }
+      }
+    }
+    let cameraAllowed = false
+    let checkingCamera = false
     let quickCamera = null
-    let systemCamera = false
-    let shotsNeeded = 1
-    let shotsCollected = []
-    let shotReading = false
     let seriesId = 0
 
-    function startShooting(n) {
-      if (shotReading || quickCamera) return
-      cancelShooting()
-      shotsNeeded = n
-      systemCamera = !inlineCamera
-      show('shootBtn')
-      hide('againBtn')
-      shootButtonAction()
+    function cameraAccessState(allowed, message = '') {
+      cameraAllowed = allowed
+      const btn = document.getElementById('cameraAccess')
+      btn.disabled = checkingCamera || allowed
+      btn.dataset.state = allowed ? 'on' : 'off'
+      btn.textContent = checkingCamera ? '…' : allowed ? 'Разрешено' : 'Разрешить'
+      setText('cameraError', message)
     }
 
-    function shootButtonAction() {
-      if (shotReading) return
-      if (systemCamera || !inlineCamera) {
-        document.getElementById('camera').click()
-        return
-      }
-      captureInline()
+    function cameraProblem(error) {
+      if (!window.isSecureContext) return 'Для камеры нужен HTTPS.'
+      if (error?.name === 'NotAllowedError') return 'Разрешите камеру для этого сайта в настройках браузера.'
+      if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return 'Камера не найдена. Можно загрузить фото из галереи.'
+      return 'Камера недоступна. Повторите попытку или выберите фото из галереи.'
     }
 
-    function useSystemCamera() {
-      systemCamera = true
-      hide('cameraFallback')
-      setText('cameraHint', 'Снимите лист в системной камере.')
-      shootButtonAction()
+    async function requestCameraAccess() {
+      if (checkingCamera || cameraAllowed) return
+      checkingCamera = true
+      cameraAccessState(false)
+      let error
+      try {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable')
+        const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints)
+        stream.getTracks().forEach(track => track.stop())
+      } catch (e) { error = cameraProblem(e) }
+      checkingCamera = false
+      cameraAccessState(!error, error)
     }
 
-    function stopQuickCamera() {
-      const session = quickCamera
-      quickCamera = null
-      if (!session) return
-      clearTimeout(session.timer)
-      if (session.stream) session.stream.getTracks().forEach(track => track.stop())
-      const preview = document.getElementById('cameraPreview')
-      preview.srcObject = null
-      hide('cameraPreview')
-    }
-
-    function cancelShooting() {
-      seriesId++
-      stopQuickCamera()
-      shotReading = false
-      systemCamera = false
-      shotsNeeded = 1
-      shotsCollected = []
-      updateShootButton()
-    }
-
-    function updateShootButton() {
-      const btn = document.getElementById('shootBtn')
-      const pending = shotsCollected.length > 0
-      btn.disabled = shotReading
-      btn.textContent = pending ? 'Снимок ' + (shotsCollected.length + 1) + ' из ' + shotsNeeded : 'Фото'
-      if (pending) btn.dataset.state = 'series'
-      else delete btn.dataset.state
-      const panel = document.getElementById('cameraPanel')
-      const zone = document.getElementById('dropZone')
-      if (pending || quickCamera) {
-        zone.dataset.capturing = 'true'
-        panel.style.display = 'flex'
-        setText('cameraHint', shotReading ? 'Снимаю…' : 'Готово ' + shotsCollected.length + ' из ' + shotsNeeded + '. Снимите следующий лист.')
-      } else {
-        delete zone.dataset.capturing
-        panel.style.display = 'none'
-      }
-      hide('cameraFallback')
-    }
-
-    function cameraFailed(session, message) {
-      if (quickCamera !== session) return
-      stopQuickCamera()
-      shotReading = false
-      updateShootButton()
-      setText('cameraHint', message)
-      show('cameraPanel')
-      show('cameraFallback')
+    async function setupCamera() {
+      const view = document.getElementById('cameraView')
+      let startY = null
+      view.addEventListener('pointerdown', event => {
+        if (event.isPrimary && event.target === view) {
+          startY = event.clientY
+          view.setPointerCapture(event.pointerId)
+        }
+      })
+      view.addEventListener('pointercancel', () => { startY = null })
+      view.addEventListener('pointerup', event => {
+        if (!event.isPrimary) return
+        if (startY !== null && event.clientY - startY >= 72) cancelShooting()
+        startY = null
+      })
+      window.addEventListener('pagehide', stopHiddenCamera)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') stopHiddenCamera()
+      })
+      // Permissions API доступен не во всех версиях Safari. query не вызывает запрос.
+      try {
+        const permission = await navigator.permissions.query({ name: 'camera' })
+        if (!checkingCamera && permission.state === 'granted') cameraAccessState(true)
+        permission.onchange = () => {
+          if (checkingCamera) return
+          if (permission.state === 'denied') stopHiddenCamera()
+          cameraAccessState(permission.state === 'granted')
+        }
+      } catch {}
     }
 
     function stopHiddenCamera() {
       if (quickCamera) cancelShooting()
     }
-    window.addEventListener('pagehide', stopHiddenCamera)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') stopHiddenCamera()
-    })
+
+    function cancelShooting() {
+      seriesId++
+      const session = quickCamera
+      if (!session) return
+      quickCamera = null
+      clearTimeout(session.timer)
+      session.stream?.getTracks().forEach(track => track.stop())
+      document.getElementById('cameraPreview').srcObject = null
+      document.getElementById('shutter').disabled = true
+      document.getElementById('cameraView').close()
+      document.documentElement.classList.remove('camera-open')
+    }
+
+    function cameraSettings(message = '') {
+      cancelShooting()
+      cameraAccessState(false, message)
+      document.getElementById('settingsModal').classList.add('open')
+      document.getElementById('cameraAccess').focus()
+    }
+
+    function cameraFailed(session, error) {
+      if (quickCamera === session) cameraSettings(cameraProblem(error))
+    }
+
+    function readyShutter(session) {
+      const button = document.getElementById('shutter')
+      button.setAttribute('aria-label', session.files.length + 1 === session.total
+        ? 'Снять и отправить' : 'Снять лист ' + (session.files.length + 1) + ' из ' + session.total)
+      button.disabled = false
+    }
+
+    async function startShooting(n) {
+      if (quickCamera || checkingCamera) return
+      if (!cameraAllowed) { cameraSettings(); return }
+      const view = document.getElementById('cameraView')
+      const preview = document.getElementById('cameraPreview')
+      const session = quickCamera = { total: n, files: [], stream: null, timer: null }
+      seriesId++
+      try {
+        view.showModal()
+        document.documentElement.classList.add('camera-open')
+        const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints)
+        if (quickCamera !== session) {
+          stream.getTracks().forEach(track => track.stop())
+          return
+        }
+        session.stream = stream
+        stream.getVideoTracks()[0].onended = () => cameraFailed(session)
+        session.timer = setTimeout(() => cameraFailed(session), 8000)
+        preview.muted = true
+        preview.srcObject = stream
+        await preview.play()
+        if (quickCamera !== session) return
+        clearTimeout(session.timer)
+        readyShutter(session)
+      } catch (error) { cameraFailed(session, error) }
+    }
+
+    // Кадр совпадает с видимой частью видео при object-fit: cover в обеих ориентациях.
+    async function cameraFrame(video) {
+      const width = video.videoWidth, height = video.videoHeight
+      const ratio = video.clientWidth / video.clientHeight
+      const w = Math.min(width, height * ratio)
+      const h = Math.min(height, width / ratio)
+      const scale = Math.min(1, 2400 / Math.max(w, h))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(w * scale)
+      canvas.height = Math.round(h * scale)
+      try {
+        canvas.getContext('2d').drawImage(video, (width - w) / 2, (height - h) / 2, w, h, 0, 0, canvas.width, canvas.height)
+        return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+      } finally { canvas.width = canvas.height = 0 }
+    }
 
     async function captureInline() {
-      const session = quickCamera ||= { stream: null, timer: null }
-      const preview = document.getElementById('cameraPreview')
-      shotReading = true
-      updateShootButton()
-      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        cameraFailed(session, window.isSecureContext
-          ? 'Быстрая съёмка недоступна. Откройте сайт в Safari.'
-          : 'Для быстрой съёмки откройте сайт по HTTPS.')
-        return
-      }
+      const session = quickCamera
+      const shutter = document.getElementById('shutter')
+      if (!session?.stream || shutter.disabled) return
+      if (document.visibilityState === 'hidden') { cancelShooting(); return }
+      shutter.disabled = true
       try {
-        if (!session.stream) {
-          setText('cameraHint', 'Держите лист в кадре. Снимок будет сделан автоматически.')
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { exact: 'environment' }, width: { ideal: 2400 }, height: { ideal: 1800 } }
-          })
-          if (quickCamera !== session) {
-            stream.getTracks().forEach(track => track.stop())
-            return
-          }
-          session.stream = stream
-          const track = stream.getVideoTracks()[0]
-          track.onended = () => cameraFailed(session, 'Камера отключилась. Повторите снимок.')
-          session.timer = setTimeout(() => cameraFailed(session, 'Камера не запустилась. Повторите снимок.'), 8000)
-          preview.muted = true
-          show('cameraPreview')
-          preview.srcObject = stream
-          await preview.play()
-          if (quickCamera !== session) return
-          // Пропускаем первые тёмные кадры, пока камера настраивает экспозицию.
-          await new Promise(resolve => setTimeout(resolve, 320))
-          if (quickCamera !== session) return
-          clearTimeout(session.timer)
-        }
-        if (document.visibilityState === 'hidden') { cancelShooting(); return }
+        const preview = document.getElementById('cameraPreview')
         const track = session.stream.getVideoTracks()[0]
         if (track.muted || track.readyState !== 'live' || preview.readyState < 2 ||
             !preview.videoWidth || !preview.videoHeight) throw new Error('No frame')
-        const canvas = document.createElement('canvas')
-        let blob
-        try {
-          const scale = Math.min(1, 2400 / Math.max(preview.videoWidth, preview.videoHeight))
-          canvas.width = Math.round(preview.videoWidth * scale)
-          canvas.height = Math.round(preview.videoHeight * scale)
-          canvas.getContext('2d').drawImage(preview, 0, 0, canvas.width, canvas.height)
-          blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88))
-        } finally {
-          canvas.width = canvas.height = 0
-        }
+        const blob = await cameraFrame(preview)
         if (quickCamera !== session) return
         if (!blob?.size) throw new Error('Empty frame')
         if (blob.type === 'image/jpeg' && blob.arrayBuffer) cameraJpegs.add(blob)
-        shotReading = false
-        acceptShot(blob)
-      } catch (error) {
-        cameraFailed(session, error.name === 'NotAllowedError'
-          ? 'Разрешите сайту доступ к камере в настройках Safari и нажмите «Фото».'
-          : 'Не удалось снять лист. Попробуйте ещё раз или откройте системную камеру.')
-      }
+        session.files.push(blob)
+        if (session.files.length < session.total) {
+          readyShutter(session)
+          return
+        }
+        cancelShooting()
+        handlePhoto({ files: session.files })
+      } catch (error) { cameraFailed(session, error) }
     }
 
-    function acceptShot(file) {
-      shotsCollected.push(file)
-      if (shotsCollected.length < shotsNeeded) {
-        updateShootButton()
-        return
-      }
-      const files = shotsCollected
-      cancelShooting()
-      handlePhoto({ files })
-    }
-
-    // Системная камера и галерея iOS могут отозвать файл при очистке input.
+    // Галерея iOS может отозвать файл при очистке input.
     async function detachFile(file) {
       const buf = typeof file.arrayBuffer === 'function'
         ? await file.arrayBuffer()
@@ -3730,9 +3754,8 @@
     async function onPhotoInput(input) {
       const picked = Array.from(input.files || [])
       if (!picked.length) { input.value = ''; return }
-      if (input.id === 'gallery') cancelShooting()
-      const series = ++seriesId
-      shotReading = true
+      cancelShooting()
+      const series = seriesId
       let files = []
       try {
         for (const file of picked) {
@@ -3742,7 +3765,6 @@
       } catch (e) {
         files = null
       } finally {
-        if (series === seriesId) shotReading = false
         // Сбрасываем только после копии. Сброс нужен: без него повторный выбор того же
         // файла из галереи не даёт события change.
         if (series === seriesId) input.value = ''
@@ -3753,11 +3775,7 @@
         block('errorCard')
         return
       }
-      if (input.id === 'gallery') {
-        handlePhoto({ files })
-      } else {
-        acceptShot(files[0])
-      }
+      handlePhoto({ files })
     }
 
     async function handlePhoto(input) {
@@ -3780,8 +3798,6 @@
       if (lastPhotoUrl) URL.revokeObjectURL(lastPhotoUrl)
       lastPhotoUrl = URL.createObjectURL(files[0])
 
-      hide('shootBtn')
-      document.getElementById('againBtn').style.display = 'flex'
       hide('resultCard'); hide('resultHeader'); document.getElementById('resultResendBtn').style.display = 'none'
       hide('errorCard')
       // Пока модель думает — заготовки карточек; прежний ответ убираем, чтобы не спутать его с новым.
