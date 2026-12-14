@@ -390,6 +390,8 @@
 
     #cameraError { font-size: 13px; line-height: 1.4; color: var(--danger); padding-bottom: 12px; }
     #cameraError:empty { display: none; }
+    #launchRow { display: none; }
+    #launchSubject { max-width: 62%; padding-left: 9px; padding-right: 25px; text-overflow: ellipsis; }
     html.camera-open, html.camera-open body { overflow: hidden; overscroll-behavior: none; }
     #cameraView {
       position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh;
@@ -561,6 +563,13 @@
           <button class="pill-btn" id="cameraAccess" type="button" onclick="requestCameraAccess()">Разрешить</button>
         </div>
         <p id="cameraError" role="alert"></p>
+        <div class="modal-row" id="launchRow">
+          <label class="modal-key" for="launchSubject">Камера при запуске</label>
+          <select class="field-pill" id="launchSubject" onchange="updateLaunchAction()">
+            <option value="">Выкл</option>
+            <option value="last">Последний предмет</option>
+          </select>
+        </div>
         <div class="modal-row" id="micRow" style="display:none">
           <span class="modal-key">Микрофон</span>
           <select id="micSelect" class="field-pill" onchange="onMicChange(this.value)" style="max-width:180px"></select>
@@ -657,16 +666,58 @@
     }
 
     const LAST_SUBJECT = 'tutorLastSubject'
+    const PWA_CAMERA = 'tutorCameraOnLaunch'
     let launchCameraAfterSettings = false
+    let appLaunch = ''
 
     function rememberSubject() {
       try { localStorage.setItem(LAST_SUBJECT, currentSubject) } catch {}
     }
 
-    // Быстрая команда iPhone передаёт только предмет. Снимок делает пользователь.
-    function shortcutSubject() {
-      if (!window.location?.search || window.self !== window.top) return null
-      let subject = new URLSearchParams(window.location.search).get('camera')
+    function installedTutor() {
+      return navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches
+    }
+
+    function setupAppLaunch() {
+      if (!installedTutor()) return
+      const select = document.getElementById('launchSubject')
+      for (const option of document.getElementById('subjectSelect').options) {
+        select.appendChild(option.cloneNode(true))
+      }
+      try {
+        const saved = localStorage.getItem(PWA_CAMERA)
+        if (saved === 'last' || Object.hasOwn(PROMPTS, saved)) appLaunch = saved
+      } catch {}
+      select.value = appLaunch
+      show('launchRow')
+    }
+
+    function saveAppLaunch() {
+      if (!installedTutor()) return true
+      const value = document.getElementById('launchSubject').value
+      if (value === appLaunch) return true
+      try {
+        if (value) localStorage.setItem(PWA_CAMERA, value)
+        else localStorage.removeItem(PWA_CAMERA)
+        appLaunch = value
+        return true
+      } catch {
+        setText('cameraError', 'Не удалось сохранить выбор. Проверьте доступ к хранилищу приложения.')
+        return false
+      }
+    }
+
+    function shouldOpenCamera() {
+      if (!installedTutor()) return launchCameraAfterSettings
+      const selected = document.getElementById('launchSubject').value
+      return !!selected && (launchCameraAfterSettings || selected !== appLaunch)
+    }
+
+    function updateLaunchAction() {
+      setText('settingsDone', shouldOpenCamera() ? 'Открыть камеру' : 'Готово')
+    }
+
+    function resolveLaunchSubject(subject) {
       if (subject === 'last') {
         try { subject = localStorage.getItem(LAST_SUBJECT) || 'other' }
         catch { subject = 'other' }
@@ -674,10 +725,21 @@
       return subject && Object.hasOwn(PROMPTS, subject) ? subject : null
     }
 
+    function shortcutSubject() {
+      if (window.self !== window.top) return null
+      if (installedTutor()) return resolveLaunchSubject(appLaunch)
+      if (!window.location?.search) return null
+      return resolveLaunchSubject(new URLSearchParams(window.location.search).get('camera'))
+    }
+
+    function notificationsEnabled() {
+      return 'Notification' in window && Notification.permission === 'granted'
+    }
+
     function finishSettings() {
       const value = document.getElementById('keysInput').value.trim()
       if (value && value !== apiKeys.polza && !saveApiKeys()) return
-      const launch = launchCameraAfterSettings
+      const launch = shouldOpenCamera()
       if (launch && !cameraAllowed) {
         document.getElementById('cameraAccess').focus()
         if (!checkingCamera) setText('cameraError', 'Сначала разрешите доступ к камере.')
@@ -687,6 +749,11 @@
         setText('keysStatus', 'Введите ключ Polza для разбора фото.')
         document.getElementById('keysInput').focus()
         return
+      }
+      if (!saveAppLaunch()) return
+      if (launch && appLaunch && appLaunch !== 'last') {
+        document.getElementById('subjectSelect').value = appLaunch
+        switchSubject(appLaunch)
       }
       rememberSubject()
       closeModal()
@@ -700,6 +767,7 @@
       updateNotifBtn()
       loadApiKeys()
       loadHideSolutions()
+      setupAppLaunch()
       // Эталон чистого экрана: с него начинается любой предмет, открытый впервые.
       pristineView = captureSubjectView()
       const subject = shortcutSubject()
@@ -710,7 +778,8 @@
         if (document.visibilityState === 'hidden') {
           await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }))
         }
-        if (cameraAllowed && apiKeys.polza && document.visibilityState !== 'hidden') {
+        if (cameraAllowed && apiKeys.polza && document.visibilityState !== 'hidden' &&
+            (!installedTutor() || notificationsEnabled())) {
           rememberSubject()
           return startShooting(1)
         }
@@ -2500,6 +2569,7 @@
 
 
     function closeModal() {
+      if (installedTutor()) document.getElementById('launchSubject').value = appLaunch
       launchCameraAfterSettings = false
       setText('settingsDone', 'Готово')
       document.getElementById('keysInput').value = apiKeys.polza
@@ -3674,9 +3744,7 @@
         if (left || down) cancelShooting()
       })
       window.addEventListener('pagehide', stopHiddenCamera)
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') stopHiddenCamera()
-      })
+      document.addEventListener('visibilitychange', cameraVisibilityChanged)
       // Permissions API доступен не во всех версиях Safari. query не вызывает запрос.
       try {
         const permission = await navigator.permissions.query({ name: 'camera' })
@@ -3687,6 +3755,21 @@
           cameraAccessState(permission.state === 'granted')
         }
       } catch {}
+    }
+
+    let resumeViewfinder = false
+    function cameraVisibilityChanged() {
+      if (document.visibilityState === 'hidden') {
+        // Возвращаем только открытый видоискатель. Не закрываем камерой ответ или настройки.
+        resumeViewfinder = !!appLaunch && quickCamera?.total === 1 &&
+          !document.getElementById('shutter').disabled
+        stopHiddenCamera()
+      } else if (document.visibilityState === 'visible' && resumeViewfinder) {
+        resumeViewfinder = false
+        updateNotifBtn()
+        if (cameraAllowed && notificationsEnabled() && !photoRequest &&
+            !document.getElementById('settingsModal').classList.contains('open')) startShooting(1)
+      }
     }
 
     function stopHiddenCamera() {
