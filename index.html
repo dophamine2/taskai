@@ -580,7 +580,7 @@
         <button class="btn btn-soft btn-sm" onclick="saveApiKeys()">Сохранить ключ</button>
         <span id="keysStatus" class="keys-status" role="status"></span>
       </div>
-      <button class="btn btn-dark modal-close" onclick="finishSettings()">Готово</button>
+      <button id="settingsDone" class="btn btn-dark modal-close" onclick="finishSettings()">Готово</button>
     </div>
   </div>
 
@@ -656,22 +656,68 @@
       }
     }
 
+    const LAST_SUBJECT = 'tutorLastSubject'
+    let launchCameraAfterSettings = false
+
+    function rememberSubject() {
+      try { localStorage.setItem(LAST_SUBJECT, currentSubject) } catch {}
+    }
+
+    // Быстрая команда iPhone передаёт только предмет. Снимок делает пользователь.
+    function shortcutSubject() {
+      if (!window.location?.search || window.self !== window.top) return null
+      let subject = new URLSearchParams(window.location.search).get('camera')
+      if (subject === 'last') {
+        try { subject = localStorage.getItem(LAST_SUBJECT) || 'other' }
+        catch { subject = 'other' }
+      }
+      return subject && Object.hasOwn(PROMPTS, subject) ? subject : null
+    }
+
     function finishSettings() {
       const value = document.getElementById('keysInput').value.trim()
       if (value && value !== apiKeys.polza && !saveApiKeys()) return
+      const launch = launchCameraAfterSettings
+      if (launch && !cameraAllowed) {
+        document.getElementById('cameraAccess').focus()
+        if (!checkingCamera) setText('cameraError', 'Сначала разрешите доступ к камере.')
+        return
+      }
+      if (launch && !apiKeys.polza) {
+        setText('keysStatus', 'Введите ключ Polza для разбора фото.')
+        document.getElementById('keysInput').focus()
+        return
+      }
+      rememberSubject()
       closeModal()
+      if (launch) startShooting(1)
     }
 
-    function initialize() {
-      document.getElementById('settingsModal').classList.add('open')
+    async function initialize() {
       setupDropZone()
-      setupCamera()
+      const cameraReady = setupCamera()
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => setText('watchStatus', 'Не удалось включить службу уведомлений.'))
       updateNotifBtn()
       loadApiKeys()
       loadHideSolutions()
       // Эталон чистого экрана: с него начинается любой предмет, открытый впервые.
       pristineView = captureSubjectView()
+      const subject = shortcutSubject()
+      if (subject) {
+        document.getElementById('subjectSelect').value = subject
+        switchSubject(subject)
+        await cameraReady
+        if (document.visibilityState === 'hidden') {
+          await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }))
+        }
+        if (cameraAllowed && apiKeys.polza && document.visibilityState !== 'hidden') {
+          rememberSubject()
+          return startShooting(1)
+        }
+        launchCameraAfterSettings = true
+        setText('settingsDone', 'Открыть камеру')
+      }
+      document.getElementById('settingsModal').classList.add('open')
     }
 
 
@@ -2454,6 +2500,8 @@
 
 
     function closeModal() {
+      launchCameraAfterSettings = false
+      setText('settingsDone', 'Готово')
       document.getElementById('keysInput').value = apiKeys.polza
       document.getElementById('keysStatus').textContent = ''
       document.getElementById('settingsModal').classList.remove('open')
@@ -3265,6 +3313,7 @@
       hide('loadingCards')
       subjectViews[currentSubject] = captureSubjectView()
       currentSubject = value
+      rememberSubject()
       restoreSubjectView(subjectViews[value] || pristineView)
       updateVoiceBtn()
       autoModelForSubject()
