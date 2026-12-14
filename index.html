@@ -656,22 +656,43 @@
       }
     }
 
+    let cameraLinkPending = false
+
     function finishSettings() {
       const value = document.getElementById('keysInput').value.trim()
       if (value && value !== apiKeys.polza && !saveApiKeys()) return
+      const launch = cameraLinkPending && cameraAllowed && apiKeys.polza && !checkingCamera
       closeModal()
+      if (launch) startShooting(1)
     }
 
-    function initialize() {
-      document.getElementById('settingsModal').classList.add('open')
+    async function initialize() {
       setupDropZone()
-      setupCamera()
+      const cameraReady = setupCamera()
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => setText('watchStatus', 'Не удалось включить службу уведомлений.'))
       updateNotifBtn()
       loadApiKeys()
       loadHideSolutions()
       // Эталон чистого экрана: с него начинается любой предмет, открытый впервые.
       pristineView = captureSubjectView()
+
+      // Для обычного запуска и неизвестных предметов сохраняем прежний экран настроек.
+      const params = new URLSearchParams(window.location?.search)
+      const subjects = params.getAll('camera')
+      if (window.self === window.top && subjects.length === 1 && Object.hasOwn(PROMPTS, subjects[0])) {
+        const subject = subjects[0]
+        document.getElementById('subjectSelect').value = subject
+        switchSubject(subject)
+        const launchId = seriesId
+        await cameraReady
+        if (document.visibilityState === 'hidden') {
+          await new Promise(resolve => document.addEventListener('visibilitychange', resolve, { once: true }))
+        }
+        if (launchId !== seriesId || document.visibilityState === 'hidden') return
+        if (cameraAllowed && apiKeys.polza) return startShooting(1)
+        cameraLinkPending = true
+      }
+      document.getElementById('settingsModal').classList.add('open')
     }
 
 
@@ -2454,6 +2475,7 @@
 
 
     function closeModal() {
+      cameraLinkPending = false
       document.getElementById('keysInput').value = apiKeys.polza
       document.getElementById('keysStatus').textContent = ''
       document.getElementById('settingsModal').classList.remove('open')
