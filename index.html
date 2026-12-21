@@ -221,6 +221,16 @@
     .result-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
     .result-header .result-label { margin-bottom: 0; }
     .result-text { font-size: 15px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+    .parabola { display: block; width: 100%; max-width: 360px; margin: 8px auto; background: white; border-radius: 5px; font: 15px system-ui, sans-serif; color: var(--ink); }
+    .geo-solution { font-variant-numeric: tabular-nums; }
+    .geo-goal { margin-top: 6px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+    .geo-goal strong { color: #075DA7; }
+    .geo-step:not(:first-child) { margin-top: 9px; }
+    .geo-answer { margin-top: 12px; padding: 9px 12px; background: var(--mint-soft); border-radius: 5px; }
+    .geo-sketch { background: white; margin: 10px 0; border-radius: 5px; white-space: normal; }
+    .geo-sketch summary { font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 11px 12px; cursor: pointer; }
+    .geo-sketch summary::marker { color: #086CC0; }
+    .geo-sketch svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
     .result-cost { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: right; }
     .result-cost:empty { display: none; }
 
@@ -449,8 +459,8 @@
     <button class="icon-btn" onclick="openSettingsForTab()" aria-label="Настройки">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
-    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v85</span></a>
-    <button id="modelBtn" class="pill" data-state="carbon" title="Gemini 4 Carbon" onclick="toggleModel()">Carbon</button>
+    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v86</span></a>
+    <button id="modelBtn" class="pill" data-state="astra" title="GPT-6.3 Astra" onclick="toggleModel()">Astra</button>
   </header>
 
   <div id="photoScreen">
@@ -532,7 +542,7 @@
 
   <select class="model-select" id="modelSelect" onchange="onModelChange(this.value)" style="display:none">
     <option value="anthropic/claude-opus-5">Claude Opus 5</option>
-    <option value="google/gemini-4-carbon" selected>Gemini 4 Carbon</option>
+    <option value="openai/gpt-6.3-astra" selected>GPT-6.3 Astra</option>
   </select>
   <dialog id="cameraView" aria-label="Камера. Для выхода смахните вправо, влево или вниз." oncancel="event.preventDefault(); cancelShooting()">
     <video id="cameraPreview" autoplay muted playsinline disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
@@ -758,7 +768,8 @@
       const entry = solutionEntries[revealedSolutionIndex]
       if (revealedSolutionIndex === null || !entry) { card.style.display = 'none'; return }
       setText('hiddenSolutionLabel', `№${hasVoice ? revealedSolutionIndex + 1 : entry.label}`)
-      setText('hiddenSolutionText', entry.text)
+      if (entry.kind === 'photo') setSolutionText('hiddenSolutionText', entry.text, lastTasks[entry.taskIndex])
+      else setText('hiddenSolutionText', entry.text)
       setText('hiddenSolutionHeard', entry.heard || '')
       document.getElementById('hiddenSolutionHeard').style.display = entry.heard ? 'block' : 'none'
       card.style.display = 'flex'
@@ -769,7 +780,7 @@
       if (!entry || !hideSolutions) return
       revealedSolutionIndex = revealedSolutionIndex === index ? null : index
       renderHiddenSolutions()
-      stopHalves()
+      stopStandaloneBatch()
       if (entry.kind === 'voice') sendVoiceToWatch(entry.text)
       else autoSendAllTasks(lastTasks, entry.taskIndex)
     }
@@ -784,7 +795,7 @@
       'ₙ': '_n', 'ₓ': '_x', 'ᵢ': '_i', 'ⱼ': '_j', 'ₖ': '_k', 'ₐ': '_a', '₊': '_+', '₋': '_-',
       '⁰': '^0', '⁴': '^4', '⁵': '^5', '⁶': '^6', '⁷': '^7', '⁸': '^8', '⁹': '^9', 'ⁿ': '^n', '⁺': '^+', '⁻': '^-',
       '√': 'кр', '∛': 'кр3', '∜': 'кр4', '∑': 'сумма', '∏': 'произв', '∫': 'интеграл', '∂': 'd', '∇': 'набла',
-      '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '≡': '=', '≅': '~=', '∝': 'проп', '≪': '<<', '≫': '>>',
+      '≤': '<=', '≥': '>=', '⩽': '<=', '⩾': '>=', '≠': '!=', '≈': '~', '≡': '=', '≅': '~=', '∝': 'проп', '≪': '<<', '≫': '>>',
       '→': '->', '←': '<-', '↔': '<->', '⇒': '=>', '⇐': '<=', '⇔': '<=>', '↑': 'вверх', '↓': 'вниз', '⇌': '<->',
       '∈': ' прин ', '∉': ' не прин ', '⊂': ' подмн ', '⊃': ' надмн ', '∪': ' U ', '∩': ' пересеч ',
       '∅': 'пусто', '∞': 'беск', '∀': 'для любого ', '∃': 'существует ', '¬': 'не ', '∧': ' и ', '∨': ' или ',
@@ -841,8 +852,12 @@
       // Умножение отличаем от markdown по симметрии пробелов: у «5 * 3» и «m*a» они
       // одинаковые с обеих сторон, а у курсива «*слово*» — нет. Просмотр вперёд (?=)
       // не съедает следующий символ, иначе в цепочке «a * b * c» терялась средняя звёздочка.
-      const raw = String(body)
-      const withMul = (/\\(?:[dt]?frac|sqrt)\b/.test(raw) ? formatWatchInput(raw).text : raw)
+      const plain = currentSubject === 'geometry'
+        ? withoutDrawings(body).replace(/<img\b[^>]*>/gi, '').replace(/[△▲]/g, 'тр. ').replace(/[∆Δ](?=[A-ZА-Я]{3})/g, 'тр. ')
+            .replace(/∵/g, 'т.к. ').replace(/∴/g, '=> ').replace(/∟/g, 'прямой угол ')
+        : String(body)
+      const raw = plain.replace(/\\([lg])eqslant(?![a-zA-Z])/g, '\\$1eq')
+      const withMul = (/\\(?:[dt]?frac|sqrt|[lg]eq?|neq?|infty|cup|cap|in|notin|emptyset|varnothing|log)(?![a-zA-Z])/.test(raw) ? formatWatchInput(raw).text : raw)
         .replace(/([\p{L}\p{N})²³])\s*\*\s*(?=[+−-]\s*[\p{L}\p{N}(])/gu, '$1 · ')
         .replace(/([\d)a-zA-Zа-яА-Я]) \* (?=[\d(a-zA-Zа-яА-Я])/g, '$1 · ')
         .replace(/([\d)a-zA-Zа-яА-Я])\*(?=[\d(a-zA-Zа-яА-Я])/g, '$1·')
@@ -852,7 +867,7 @@
     }
 
     // Часы обрезают длинные уведомления, поэтому режем сами — не длиннее WATCH_PART_MAX.
-    // Части выходят примерно равными: жадная нарезка давала «…= 10», а через полминуты огрызок
+    // Части выходят примерно равными: жадная нарезка давала «…= 10», а затем огрызок
     // «см. Ответ: 10 см». Рвём по концу строки, потом по концу фразы, потом по запятой и только
     // потом по пробелу между словами — но никогда между числом и единицей и не посреди формулы.
     const WATCH_PART_MAX = 150
@@ -893,58 +908,16 @@
       return anySpace > 0 ? anySpace : hi
     }
 
-    // Все уведомления уходят на часы по одному: между любыми двумя — не меньше WATCH_MIN_GAP_MS,
-    // в порядке отправки. Приложения, которые пересылают уведомления на часы, теряют те, что
-    // пришли почти одновременно, — например, ответ голосом в ту же секунду, что часть задания.
-    const WATCH_MIN_GAP_MS = 4000
-    const watchOutbox = []
-    let watchOutboxTimer = null
-    let watchOutboxBusy = false
-    let lastWatchShownAt = -Infinity
-
-    // Поставить уведомление в очередь показа. owner — чьё оно: остановленная отправка убирает
-    // из очереди свои ещё не показанные уведомления. false — уведомления не разрешены.
-    function showWatchNotification(title, body, owner, onResult) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return false
-      watchOutbox.push({ title, body, owner, onResult })
-      pumpWatchOutbox()
-      return true
-    }
-
-    function purgeWatchOutbox(owner) {
-      if (owner) owner.cancelled = true
-      for (let i = watchOutbox.length - 1; i >= 0; i--) {
-        if (watchOutbox[i].owner === owner) watchOutbox.splice(i, 1)
-      }
-    }
-
-    function pumpWatchOutbox() {
-      if (watchOutboxBusy || watchOutboxTimer || !watchOutbox.length) return
-      const wait = lastWatchShownAt + WATCH_MIN_GAP_MS - Date.now()
-      if (wait > 0) {
-        watchOutboxTimer = setTimeout(() => { watchOutboxTimer = null; pumpWatchOutbox() }, wait)
-        return
-      }
-      const { title, body, owner, onResult } = watchOutbox.shift()
-      watchOutboxBusy = true
-      lastWatchShownAt = Date.now()
-      Promise.resolve().then(() => owner?.cancelled ? undefined : displayWatchNotification(title, body))
-        .then(() => { if (onResult) onResult(true) }, () => { if (onResult) onResult(false) })
-        .finally(() => { watchOutboxBusy = false; pumpWatchOutbox() })
-    }
-
-    // Показ одного уведомления. Сначала через сервис-воркер: в приложении на экране iPhone
-    // и в Chrome на Android уведомления со страницы показываются именно так, а конструктор
-    // Notification там не работает или запрещён. Конструктор — запасной путь. Со звуком
-    // всегда: беззвучное уведомление на часах легко пропустить.
-    function displayWatchNotification(title, body) {
+    // Для всей серии получаем одну регистрацию. Без общего tag уведомления не заменяют друг друга.
+    async function displayWatchNotification(title, body, registration, token) {
       const options = { body, silent: false }
-      const viaConstructor = () => { new Notification(title, options) }
-      const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : null
-      if (!sw || typeof sw.getRegistration !== 'function') return viaConstructor()
-      return sw.getRegistration()
-        .then(reg => (reg && reg.showNotification ? reg.showNotification(title, options) : viaConstructor()))
-        .catch(viaConstructor)
+      if (registration?.showNotification) {
+        try {
+          await registration.showNotification(title, options)
+          return
+        } catch { /* Попробуем показать со страницы. */ }
+      }
+      if (!token.cancelled) new Notification(title, options)
     }
 
     // Заголовок на часах — коротко: «№2 · 1/3», «Ответ · 2/4», «Голос». Длинный обрезался бы.
@@ -952,63 +925,46 @@
       return total > 1 ? `${name} · ${index + 1}/${total}` : name
     }
 
-    // Части одного сообщения с паузой после подтверждения браузером.
-    // offset и total — чтобы номер части в заголовке считался от всего ответа, даже когда
-    // шлём только его половину. Возвращает функцию остановки.
-    function sendPartsPaced(name, parts, offset, total, onDone, gapMs = PART_GAP_MS) {
-      const owner = {}
-      let i = 0
-      let timer = null
-      let stopped = false
-      const step = () => {
-        timer = null
-        if (stopped) return
-        if (i >= parts.length) { if (onDone) onDone(); return }
-        const complete = ok => {
-          if (stopped) return
-          if (!ok) { stopped = true; watchError(); return }
-          i++
-          if (i < parts.length) timer = setTimeout(step, gapMs)
-          else if (onDone) onDone()
-        }
-        if (!showWatchNotification(watchTitle(name, offset + i, total), parts[i], owner, complete)) complete(false)
-      }
-      step()
-      return () => {
-        stopped = true
-        if (timer) { clearTimeout(timer); timer = null }
-        purgeWatchOutbox(owner)
-      }
+    // Запускаем все части сразу. Подтверждения нужны только для итогового статуса.
+    async function sendWatchBatch(name, parts, token, offset = 0, total = parts.length) {
+      if (!parts.length || !('Notification' in window) || Notification.permission !== 'granted') return false
+      let registration
+      try { registration = await navigator.serviceWorker?.getRegistration?.() } catch {}
+      if (token.cancelled) return false
+      const results = await Promise.allSettled(parts.map((body, i) =>
+        displayWatchNotification(watchTitle(name, offset + i, total), body, registration, token)
+      ))
+      return results.every(result => result.status === 'fulfilled')
     }
 
     function watchError() {
       setText('watchStatus', 'Не удалось показать уведомление. Проверьте разрешение в настройках и повторите отправку.')
     }
 
-    // Ответ голосом: заголовок «Голос», длинный ответ — частями с той же паузой.
     function sendVoiceToWatch(answer) {
-      const parts = watchChunks(answer)
-      sendPartsPaced('Голос', parts, 0, parts.length)
+      sendStandaloneBatch('Голос', watchChunks(answer))
     }
 
     // Предметы, где ответ идёт одним сплошным текстом, без деления на задания.
     const SINGLE_BLOCK_SUBJECTS = ['society', 'history', 'other']
 
-    // Длинный ответ (предметы без деления на задания) шлём половинами. Первая уходит сразу,
-    // частями с паузой 15 с, вторая — через пять минут после последней части первой. Иначе
-    // на часы за раз валится полтора десятка уведомлений и прочитать их на уроке невозможно.
-    const HALF_GAP_MS = 5 * 60 * 1000
+    // Весь ответ уходит сразу. Кнопками можно повторить только нужную половину.
     let lastWatchChunks = []
-    let secondHalfTimer = null
-    let halvesStop = null
+    let standaloneBatch = null
 
-    function stopHalves() {
+    function stopStandaloneBatch() {
       setText('watchStatus', '')
-      if (halvesStop) { halvesStop(); halvesStop = null }
-      if (secondHalfTimer) {
-        clearTimeout(secondHalfTimer)
-        secondHalfTimer = null
-      }
+      if (standaloneBatch) standaloneBatch.cancelled = true
+      standaloneBatch = null
+    }
+
+    async function sendStandaloneBatch(name, parts, offset, total) {
+      stopStandaloneBatch()
+      const token = standaloneBatch = {}
+      const ok = await sendWatchBatch(name, parts, token, offset, total)
+      if (token.cancelled) return
+      standaloneBatch = null
+      if (!ok) watchError()
     }
 
     function halfRange(which) {
@@ -1023,28 +979,7 @@
       if (!lastWatchChunks.length) return
       const { from, list } = halfRange(which)
       if (!list.length) return
-      stopHalves()
-      halvesStop = sendPartsPaced('Ответ', list, from, lastWatchChunks.length)
-    }
-
-    function browserNotifyHalves(body) {
-      stopHalves()
-      lastWatchChunks = watchChunks(body)
-      const total = lastWatchChunks.length
-      updateHalfButtons()
-      if (total <= 1) {
-        halvesStop = sendPartsPaced('Ответ', lastWatchChunks, 0, total)
-        return
-      }
-      const first = halfRange(1)
-      const second = halfRange(2)
-      halvesStop = sendPartsPaced('Ответ', first.list, 0, total, () => {
-        if (!second.list.length) return
-        secondHalfTimer = setTimeout(() => {
-          secondHalfTimer = null
-          halvesStop = sendPartsPaced('Ответ', second.list, second.from, total)
-        }, HALF_GAP_MS)
-      })
+      sendStandaloneBatch('Ответ', list, from, lastWatchChunks.length)
     }
 
     function updateHalfButtons() {
@@ -1056,21 +991,15 @@
       setText('half2Btn', (mid + 1) + '–' + n + ' из ' + n)
     }
 
-    // Единственная точка отправки готового ответа на часы. Половинами делим ТОЛЬКО
-    // сплошные предметы. Раньше сюда же попадала геометрия (и физика с алгеброй),
-    // когда на фото была одна задача: ветка «одно задание» слала решение половинами,
-    // и вторая половина приходила через пять минут — на уроке это выглядело как
-    // оборванный ответ. Решение одной задачи цельное, оно уходит целиком.
     function notifyAnswer(body) {
       if (SINGLE_BLOCK_SUBJECTS.includes(currentSubject)) {
-        browserNotifyHalves(body)
+        lastWatchChunks = watchChunks(body)
+        updateHalfButtons()
+        sendStandaloneBatch('Ответ', lastWatchChunks)
         return
       }
-      stopHalves()
-      const bar = document.getElementById('halfBtns')
-      if (bar) bar.style.display = 'none'
-      // Одно задание идёт через ту же очередь, что и несколько: части с паузой, а не все
-      // разом, и кнопка «Отправить» ведёт себя так же, как двойное касание.
+      stopStandaloneBatch()
+      hide('halfBtns')
       autoSendAllTasks(lastTasks.length ? lastTasks : [body])
     }
 
@@ -1191,20 +1120,13 @@
       return { ok: true, answer: text, usage, cost }
     }
 
-    // Разбор фото. Ошибку сервера повторяем один раз, обрыв связи — дважды, а если и сильная
-    // модель (Opus) так и не ответила — пробуем Gemini.
-    // Polza резервирует деньги под весь max_tokens заранее, ещё до генерации: при
-    // нехватке баланса вернётся 402 «Недостаточно средств». Если такое увидишь —
-    // это про счёт, а не про код. Резерв считается по цене выхода, поэтому потолок у Opus ниже:
-    // при 16382 токенах он держал бы 48 ₽ на каждый снимок, а ответ на листок — около 1,5 тыс.
-    const PHOTO_MAX_TOKENS = 16382
-    const PHOTO_MAX_TOKENS_STRONG = 8000
-
-    function photoParams(model) {
-      // Для Carbon используем уровень рассуждений провайдера по умолчанию.
-      return model === MODEL_STRONG
-        ? { max_tokens: PHOTO_MAX_TOKENS_STRONG, reasoning: { effort: 'medium' }, include_reasoning: false }
-        : { max_tokens: PHOTO_MAX_TOKENS }
+    // Для сложных построений даём Astra больше времени на проверку.
+    // Длину видимого решения задаёт промпт, общий лимит включает рассуждение.
+    function photoParams(model, subject) {
+      if (model === MODEL_STRONG) {
+        return { max_tokens: 8000, reasoning: { effort: 'medium' }, include_reasoning: false }
+      }
+      return { max_tokens: 16382, reasoning_effort: subject === 'geometry' ? 'high' : 'medium', include_reasoning: false }
     }
 
     // onText — показ ответа по кускам. Только пока ни одна попытка не выдала текст: если поток
@@ -1215,7 +1137,7 @@
       const relay = onText && ((text) => { streamed = true; onText(text) })
       const build = (model) => ({
         model,
-        ...photoParams(model),
+        ...photoParams(model, subject),
         ...(subject === 'russian' ? { plugins: [{ id: 'web' }] } : {}),
         messages: [{
           role: 'user',
@@ -1238,7 +1160,7 @@
         result = await callPolza(build(usedModel), 200000, streamed ? undefined : relay, signal)
       }
       if (canRetry() && usedModel === MODEL_STRONG && !signal?.aborted) {
-        usedModel = MODEL_FAST
+        usedModel = MODEL_ASTRA
         if (result.network) await pageReadyForNetwork()
         result = await callPolza(build(usedModel), 200000, streamed ? undefined : relay, signal)
       }
@@ -1253,39 +1175,19 @@
       return { ...result, model: usedModel }
     }
 
-    // Разбор фото. В предметах, где бывают графики, одновременно с обычным решением ищем на фото
-    // рисунки с сеткой, а показ решения придерживаем до ответа поиска (~5 с — столько же, сколько
-    // модель пишет первое задание, поэтому фото без рисунков не ждут дольше прежнего). Нашлись
-    // рисунки — обычное решение отменяем и решаем заново с выпрямленными подписанными рисунками.
-    // Opus дорогой, его зря не запускаем: сначала поиск, потом одно решение.
+    // Сначала проверяем наличие координатной сетки, чтобы при её обнаружении
+    // не запускать повторно основное решение с дополнительными изображениями.
     async function analyzePhotos(images, onText, files, requestSignal) {
       const subject = currentSubject, model = currentModel
-      const solve = (extra, callback = onText, signal = requestSignal) => solvePhotos(images, extra, callback, signal, subject, model)
-      if (!files || !files.length || !GRAPH_SUBJECTS.includes(subject)) return solve([])
-      const found = findGraphs(images, requestSignal).catch(() => [])
-      const withGraphs = async () => {
-        const list = await found
-        if (!list.length) return []
-        if (requestSignal?.aborted) return []
-        try { return await graphInserts(files, list) } catch { return [] }
+      let extra = []
+      if (files?.length && GRAPH_SUBJECTS.includes(subject)) {
+        const found = await findGraphs(images, requestSignal).catch(() => [])
+        if (found.length && !requestSignal?.aborted) {
+          try { extra = await graphInserts(files, found) } catch {}
+        }
       }
-      if (model === MODEL_STRONG) return solve(await withGraphs())
-      let held = null, open = false
-      const ctrl = new AbortController()
-      const cancelPlain = () => ctrl.abort()
-      if (requestSignal?.aborted) cancelPlain()
-      else requestSignal?.addEventListener('abort', cancelPlain, { once: true })
-      const plain = solve([], onText && ((text) => { if (open) onText(text); else held = text }), ctrl.signal)
-        .finally(() => requestSignal?.removeEventListener('abort', cancelPlain))
-      const extra = await withGraphs()
-      if (!extra.length) {
-        open = true
-        if (held !== null) onText(held)
-        return plain
-      }
-      ctrl.abort()
-      console.log('[графики] рисунков с сеткой:', extra.filter(x => x.type === 'image_url').length)
-      return solve(extra)
+      if (requestSignal?.aborted) return { ok: false, error: 'Отменено' }
+      return solvePhotos(images, extra, onText, requestSignal, subject, model)
     }
 
     // Повтор после обрыва ждёт, пока приложение снова на экране и сеть есть: из свёрнутого
@@ -1313,7 +1215,7 @@
     // через (1; 5), ответ 2 вместо 1,6. Поэтому рисунок с сеткой разбирает код: находит линии
     // сетки и оси, выпрямляет рисунок (каждая клетка — ровный квадрат), подписывает каждую линию
     // её значением и сам меряет прямые — через какие узлы проходят и какой у них наклон.
-    // Модели остаётся прочитать подписи и решить. Где рисунки на фото — спрашиваем у Gemini.
+    // Модели остаётся прочитать подписи и решить. Где рисунки на фото — спрашиваем у Astra.
     const GRAPH_SUBJECTS = ['algebra', 'geometry', 'physics', 'other']
     const GRAPH_FIND_PROMPT = 'Найди на фото рисунки к заданиям с координатной сеткой или клетками: графики функций и производных, прямые и векторы на клетчатой плоскости, фигуры на клетках, графики зависимостей в физике. Клетки самой тетради, на которой написан текст, — не рисунок. Для каждого рисунка верни рамку box_2d = [ymin, xmin, ymax, xmax] в долях 0–1000 от размеров снимка — рамка охватывает весь рисунок вместе с подписями осей и чисел — и номер задания, к которому он относится. Ответ — только JSON без пояснений: [{"box_2d": [ymin, xmin, ymax, xmax], "task": "7"}]. Если таких рисунков нет — [].'
     const GRAPH_RULES = 'К фото приложены увеличенные и выпрямленные рисунки с сеткой (подписано, к какому заданию). По краям такого рисунка программа подписала каждую линию сетки её значением: красные числа сверху и снизу — x, синие слева и справа — y, отсчёт от осей, одна клетка = 1. Эти подписи точные — координаты бери по ним, клетки вручную не пересчитывай. Если числа, напечатанные на самом рисунке, показывают другую цену клетки (например 0, 2, 4 или 0, 5, 10), переводи по напечатанным. Если сказано, что осей нет, подписи — просто линейка по клеткам: координаты векторов считай как разности. Рядом могут быть измерения программы: узлы, через которые проходит прямая, её наклон; отрезки с концами в узлах (стороны фигур, векторы, участки графиков в физике); окружность — центр и r²; для кривой — узлы сетки, через которые она проходит (по ним находят коэффициенты формулы: подставь координаты узлов), где она пересекает ось x и в какую сторону, где касается оси, её вершины и впадины. Координаты в измерениях — в клетках по подписям программы; если цена клетки по напечатанным числам другая (в физике часто 2, 5, 10), переведи. Измерения точнее, чем на глаз, — опирайся на них, а по рисунку проверяй то, чего в них нет. Уровень y = c кривая пересекает между соседними вершиной и впадиной, если c лежит между их значениями, — так удобно считать точки, где f\'(x) = c. Прямая или касательная: наклон k = (y2 - y1)/(x2 - x1) по двум узлам сетки, через которые она проходит; проверь: прямая поднимается слева направо — k > 0, опускается — k < 0. Производная в точке касания равна наклону касательной. График производной y = f\'(x): максимум f — где график f\' переходит через ось x сверху вниз (с + на -), минимум f — снизу вверх; касание оси без перехода — не экстремум; f возрастает там, где график f\' выше оси, убывает — где ниже. График функции y = f(x): точки экстремума — вершины и впадины графика, в них f\'(x) = 0; f\'(x) > 0 там, где график поднимается, f\'(x) < 0 — где опускается. Учитывай только точки внутри заданного отрезка или интервала; точку у самой границы сверяй по подписям линий. В решении задания с рисунком сначала одной строкой запиши, что прочитал с рисунка (узлы прямой, нули f\' со сменой знака, координаты точек), потом вычисление.'
@@ -1323,8 +1225,8 @@
     async function findGraphs(images, signal) {
       const one = async (img, image) => {
         const res = await callPolza({
-          model: MODEL_FAST,
-          max_tokens: 1000,
+          model: MODEL_ASTRA,
+          max_tokens: 1000, reasoning_effort: 'low', include_reasoning: false,
           messages: [{ role: 'user', content: [
             { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + img } },
             { type: 'text', text: GRAPH_FIND_PROMPT }
@@ -2322,16 +2224,556 @@
       return best
     }
 
+    // Порядок точек задаёт одновременно инструкцию модели и подписи на рисунке.
+    const GEO_TEMPLATES = {
+      cone: ['S O A B', 'прямой конус, S вершина, O центр, AB диаметр, SA и SB образующие', 'OB SO SB'],
+      cylinder: ['A B C D O O1', 'прямой цилиндр, осевое сечение ABCD, AB и DC диаметры с центрами O и O1, AD и BC образующие', 'AB BC AC'],
+      slice: ['A B C D O H', 'прямой цилиндр, сечение ABCD параллельно оси, AB хорда нижнего основания, O центр, H середина AB, OH перпендикулярно AB', 'OA OH BC'],
+      sphere: ['O H A B', 'шар или сфера, плоскость вне центра, O центр шара, H центр сечения, AB диаметр сечения, OH перпендикулярно сечению', 'OA OH AH'],
+      ball: ['O A B', 'шар или сфера без смещённого сечения, O центр, AB диаметр', 'OB'],
+      tangent: ['O A P', 'касательная PA к сфере с центром O, точка касания A', 'OA AP OP'],
+      frustum: ['A B C D O O1 H', 'прямой усечённый конус, осевая трапеция ABCD, AB больший диаметр, DC меньший, центры O и O1, CH перпендикулярно AB', 'OB O1C CH BC'],
+      pyramid: ['S A B C D O M', 'правильная четырёхугольная пирамида, O центр, M середина AB, SM апофема', 'OM SO SM'],
+      pyramid3: ['S A B C O M', 'правильная треугольная пирамида, O центр, M середина AB, SM апофема', 'OM SO SM'],
+      edge: ['S A B C D O', 'правильная четырёхугольная пирамида, O центр, задача о ребре SA', 'OA SO SA'],
+      edge3: ['S A B C O', 'правильная треугольная пирамида, O центр, задача о ребре SA', 'OA SO SA'],
+      right: ['A B C', 'отдельный прямоугольный треугольник, прямой угол при второй точке B', 'AB BC AC']
+    }
+
+    const GEOMETRY_PROMPT = `Решай геометрию по фото. Проверь условие, обозначения, единицы и каждый расчёт. Не определяй длины, равенства и углы на глаз. Если данных недостаточно, кратко укажи, что нужно уточнить.
+Первая строка TASKS:N, где N — число заданий с учётом подпунктов. Номер каждой задачи на отдельной строке (1. или 3а., 3б.). Подпункты оформляй отдельно с нужными данными и рисунком. Между задачами одна пустая строка, внутри пустых строк нет. Без вступления, Markdown и LaTeX.
+Порядок после номера строго такой:
+Дано: сразу укажи равенства, исходные числа и единицы из условия. Пример: AB = d = 10 см, AC = 26 см. Не добавляй слова «шар», «цилиндр», «прямой конус», описание сечения или список точек. Нужное свойство используй по месту в решении. В доказательстве сохрани существенные условия, например AB ∥ CD. Не записывай вычисленные величины как данные.
+Найти: только искомое, например S(сеч.), V конуса или ∠SBO. Для доказательства пиши "Доказать:" и требуемое утверждение.
+DRAW: одна служебная строка для восстановления чертежа по правилам ниже.
+Решение: проверь вычисления, затем начни с искомого. В каждой основной формуле обязателен порядок: искомое = СТАНДАРТНАЯ ФОРМУЛА из учебника через R, r, h, l, d и т.д. = та же формула через отрезки с чертежа = числа = точный результат с единицами. Первое равенство обязательно даже при известных длинах. Длинную цепочку продолжи с новой строки со знака =. Для уже заданной площади начни с общей зависимости для искомой длины. Ниже кратко обоснуй только недостающие величины. Не повторяй главный расчёт, не перечисляй свойства дважды. При доказательстве начни с достаточного условия.
+Ответ: результат с единицами или доказанное утверждение.
+Стиль тетради. По одному переходу на строку. Без пересказа, нумерации шагов, вводных слов и списка центров. Не пиши "O и H — центры шара и сечения", "OA — это радиус шара", "рассмотрим", "следовательно". Давай короткую связь между причиной и выводом: "SO — высота ⇒ SO ⊥ OB", "В △SOB по т. Пифагора". Знак = только для равенства. Используй т.к., ⇒, ∠, ⊥, ∥, △. Обоснуй все существенные построения и переходы так, чтобы текст читался без картинки.
+Строго сохраняй все буквы и индексы из текста и рисунка, даже если они отличаются от шаблона. Выбирай новые буквы только для неподписанных точек: сначала A, B, C, D, E, затем при необходимости M. Для вершины конуса или пирамиды обычно S, для центра O, для основания перпендикуляра H. Не переименовывай данную вершину T в S или центр K в O. Если вводишь новую точку, задай её кратко, например "CH ⊥ AB, H на AB". Угол задавай тремя буквами с вершиной посередине.
+Привязывай символ к отрезку, например OA = R, AH = r(сеч.), SO = h, SB = l. У шара R — его радиус, r(сеч.) — радиус круга сечения. Для круглого сечения начинай с S(сеч.) = π·r(сеч.)², далее через = запиши квадрат радиуса через конкретный отрезок, подстановку и результат. В формулах используй те же обозначения, что в Дано и на чертеже.
+Для конуса рассмотри прямоугольный △SOB. Для усечённого конуса HB = OB - O1C. В цилиндре осевое сечение — прямоугольник со стороной, равной диаметру. В шаре OH ⊥ плоскости сечения ⇒ OH ⊥ AH. В правильной пирамиде различай боковое ребро SA и апофему SM, проекции OA и OM. Не считай произвольную пирамиду правильной. Угол прямой с плоскостью измеряй между прямой и её проекцией, двугранный угол обоснуй двумя перпендикулярами к ребру. Обоснуй прямой угол до применения теоремы Пифагора.
+Стандартная запись (выбери только нужное). R — радиус основания, r — меньший радиус, h — высота, l — образующая, d — диаметр. Не путай боковую и полную площади.
+Конус: S(бок.) = π·R·l, S(полн.) = π·R·l + π·R², V = π·R²·h/3.
+Цилиндр: S(бок.) = 2π·R·h = π·d·h, S(полн.) = 2π·R·h + 2π·R², V = π·R²·h. Когда дан диаметр, используй π·d·h, тогда искать R необязательно.
+Шар: S(сферы) = 4π·R², V = 4π·R³/3. Расстояние от центра до сечения OH = кр(R² - r(сеч.)²) = кр(OA² - AH²). Если известна S(сеч.), то AH = r(сеч.) = кр(S(сеч.)/π). Используй прямой угол в △OHA для обоснования первой строки, без повторного вычисления OH.
+Усечённый конус: S(бок.) = π·(R+r)·l, S(полн.) = π·(R+r)·l + π·R² + π·r², V = π·h·(R² + R·r + r²)/3.
+Пирамида: V = S(осн.)·h/3, для правильной S(бок.) = P(осн.)·l/2, где l — апофема.
+Перепроверь арифметику, размерность, допустимость длин, ответ на все вопросы. Сохраняй π, корни и дроби до конца, округляй только по условию. Не добавляй см, если единицы не заданы. Используй ², ³, π, °, ·, /, кр(...), кр3(...), 7/2, десятичную запятую. Векторы пиши MN→, k→(3; -1; 5), |MN→|, угол cos(k→, t→). У отрезков и точек стрелки нет. Короткие строки должны читаться и без рисунка.
+Если в условии уже есть рисунок, восстанови его чистым векторным чертежом. Сохрани точки, их порядок и взаимное расположение, подписи, видимые и скрытые линии, отметки прямых углов. Не вставляй фотографию, ссылки, SVG или JSON. При плохом качестве сверь подписи с текстом. Если существенная деталь неразборчива, не угадывай её. В этом случае поставь DRAW: unclear и кратко укажи, что уточнить.
+При наличии или отсутствии рисунка выбери подходящий шаблон и поставь команду после Найти или Доказать, перед Решением. Формат DRAW: код точки | длины. Замени буквы по ролям на буквы конкретной задачи. Например, если на исходном конусе вершина T, центр K, M слева, N справа, TK = 12 и TN = 15, команда DRAW: cone T K M N | ? 12 15. Тогда пиши в решении KN, TK, TN и △TKN. Не копируй эти имена для других задач.
+Используй A1 для нижнего индекса. Для пропорций рисунка после | укажи длины в одних единицах в заданном порядке. Включай и вычисленные точные положительные числа, даже если длина не дана напрямую. Если точного числа нет, ставь ?. У цилиндра передавай диаметр, высоту и диагональ именно в этом порядке. Если точки центров не нужны, передай только четыре вершины осевого прямоугольника. В Дано по-прежнему только сведения из условия. Шаблоны и порядок длин в стандартных обозначениях:
+${Object.entries(GEO_TEMPLATES).map(([code, [points, description, lengths]]) => code + ' ' + points + ' | ' + lengths + ' — ' + description).join('\n')}
+Если рисунок не укладывается в шаблон, используй команду DRAW: sketch точки | сплошные отрезки | пунктирные отрезки | эллипсы | прямые углы. Укажи только видимые на исходном чертеже элементы. Поле 320 на 220, x вправо, y вниз, оставляй поля по 25. Пример синтаксиса: DRAW: sketch A:40,180 B:270,180 C:160,30 H:160,180 | A-B B-C C-A | C-H | - | C-H-B. Эллипс O:90,20 задаёт центр и два радиуса, для окружности они равны. Знак - означает пустой раздел. Между элементами пробел. Не выдавай координаты вне команды. Если точная схема невозможна, не подменяй её похожей. Для дополнительного прямоугольного треугольника, если он ещё не показан, можно добавить DRAW: right с вершиной прямого угла на втором месте.
+Пример оформления, числа не переноси в другие задачи:
+TASKS:1
+1.
+Дано: OB = R = 3 см, SB = l = 5 см.
+Найти: V конуса.
+DRAW: cone S O A B | 3 4 5
+Решение:
+V = π·R²·h/3 = π·OB²·SO/3
+= π·3²·4/3 = 12π см³.
+SO — высота ⇒ SO ⊥ OB.
+В △SOB по т. Пифагора
+SO² = SB² - OB² = 25 - 9 = 16
+⇒ SO = h = 4 см.
+Ответ: 12π см³.
+Конец примера.
+Пример сечения шара:
+TASKS:1
+1.
+Дано: OA = R = 13 см, OH = 5 см.
+Найти: S(сеч.).
+DRAW: sphere O H A B | 13 5 12
+Решение:
+S(сеч.) = π·r(сеч.)² = π·AH² = π·12² = 144π см².
+OH ⊥ плоскости сечения ⇒ OH ⊥ AH.
+В △OHA по т. Пифагора
+AH² = OA² - OH² = 169 - 25 = 144
+⇒ AH = r(сеч.) = 12 см.
+Ответ: 144π см².
+Конец примера.
+Пример боковой поверхности цилиндра:
+TASKS:1
+1.
+Дано: AB = d = 8 см, AC = 17 см.
+Найти: S(бок.).
+DRAW: cylinder A B C D | 8 15 17
+Решение:
+S(бок.) = 2π·R·h = π·d·h = π·AB·BC
+= π·8·15 = 120π см².
+ABCD — прямоугольник ⇒ AB ⊥ BC.
+В △ABC по т. Пифагора
+BC² = AC² - AB² = 289 - 64 = 225
+⇒ BC = h = 15 см.
+Ответ: 120π см².
+Конец примера.
+Пример полной поверхности конуса:
+TASKS:1
+1.
+Дано: SO = h = 12 см, OB = R = 5 см.
+Найти: S(полн.).
+DRAW: cone S O A B | 5 12 13
+Решение:
+S(полн.) = π·R·l + π·R²
+= π·OB·SB + π·OB²
+= π·5·13 + π·5² = 90π см².
+SO — высота ⇒ SO ⊥ OB.
+В △SOB по т. Пифагора
+SB² = SO² + OB² = 144 + 25 = 169
+⇒ SB = l = 13 см.
+Ответ: 90π см².
+Конец примера. Решай только задания на фото.`
+
+    // Служебные команды чертежей не попадают в текст решения и уведомлений.
+    const DRAW_LINE = /^[ \t>*#`_-]*DRAW[ \t]*[:：][ \t]*([^\r\n]*)/gim
+    function withoutDrawings(text) {
+      return String(text).replace(/\r\n?/g, '\n').replace(/FIGURE_JSON\s*:[\s\S]*$/i, '')
+        .replace(/<svg\b[\s\S]*?(?:<\/svg\s*>|$)/gi, '')
+        .replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, '').replace(DRAW_LINE, '')
+        .replace(/\n(?:[ \t]*\n)+(?=[ \t]*(?:Решение|Доказательство)\s*[:.])/gi, '\n').trim()
+    }
+
+    // Убираем только вводные названия перед явными данными.
+    // Свойства из условия доказательства или отдельные ограничения сохраняем.
+    function compactGiven(lines) {
+      const start = lines.findIndex(s => /^Дано\s*[:.]/i.test(s))
+      const goal = lines.findIndex(s => /^Найти\s*[:.]/i.test(s))
+      if (start < 0 || goal <= start) return
+      const original = lines.slice(start,goal).join('\n').replace(/^Дано\s*[:.]\s*/i,'')
+      const body = original
+        .replace(/^(?:(?:прямой\s+)?(?:конус|цилиндр)|шар|сфера)[,;.\s]+/i,'')
+        .replace(/^(?:[A-ZА-Я0-9]{4,8}\s*[-–—]\s*)?(?:прямоугольник[,\s]+)?осевое сечение(?:\s+[A-ZА-Я0-9]{4,8})?[,;.\s]+/i,'')
+      if (body !== original && /^[^=\n]{1,24}=/.test(body)) lines.splice(start,goal-start,'Дано: '+body)
+    }
+
+    // Если пропущена общая формула, добавляем её только для точно
+    // распознанного равенства с отрезками из команды этого задания.
+    function addStandardFormula(line, raw) {
+      const [lhs, rhs] = line.split('=')
+      if (!rhs) return line
+      const command = Array.from(raw.matchAll(DRAW_LINE), m => m[1].trim())
+        .find(cmd => /^(cone|cylinder|sphere|ball)\s/i.test(cmd))
+      const spec = command && readDrawing(command)
+      if (!spec) return line
+      const [a,b,c,d,o] = spec.points
+      const key = lhs.replace(/[().\s]/g,'').toLowerCase()
+      const term = rhs.replace(/[·*×\s]/g,'').replace(/−/g,'-')
+      let standard = ''
+      if (spec.code === 'cone') {
+        const r=b+d, l=a+d, h=a+b
+        if (key === 'sполн' && term === 'π'+r+l+'+π'+r+'²') standard = 'π·R·l + π·R²'
+        if (key === 'sбок' && term === 'π'+r+l) standard = 'π·R·l'
+        if (key === 'v' && term === 'π'+r+'²'+h+'/3') standard = 'π·R²·h/3'
+      } else if (spec.code === 'cylinder') {
+        const r=o ? o+b : '', h=b+c
+        if (key === 'sбок' && term === 'π'+a+b+h) standard = '2π·R·h = π·d·h'
+        if (key === 'sбок' && o && term === '2π'+r+h) standard = '2π·R·h'
+        if (key === 'sполн' && o && term === '2π'+r+h+'+2π'+r+'²') standard = '2π·R·h + 2π·R²'
+        if (key === 'v' && o && term === 'π'+r+'²'+h) standard = 'π·R²·h'
+      } else if (spec.code === 'sphere') {
+        if (key === 'sсеч' && term === 'π'+c+b+'²') standard = 'π·r(сеч.)²'
+        if (lhs.trim() === a+b && term === 'кр('+a+c+'²-'+c+b+'²)') standard = 'кр(R² - r(сеч.)²)'
+      }
+      if (!standard) return line
+      const prefix = lhs.trim() + ' = ' + standard
+      return prefix + (prefix.length + line.length > 49 ? '\n' : ' ') + line.slice(line.indexOf('='))
+    }
+
+    function geometryText(body, raw = body) {
+      const lines = body.replace(/\*\*/g, '').replace(/=>/g, '⇒')
+        // Сокращаем только явные определения с сохранением букв из условия.
+        .replace(/(^|[:,;][ \t]*)(?:R[ \t]*=[ \t]*)?([A-Z]\d?[A-Z]\d?)[ \t]*[-–—][ \t]*радиус шара(?=[.,;]|$)/gm, '$1$2 = R')
+        .replace(/(^|[:,;][ \t]*)(?:r[ \t]*=[ \t]*)?([A-Z]\d?[A-Z]\d?)[ \t]*[-–—][ \t]*радиус сечения(?=[.,;]|$)/gm, '$1$2 = r(сеч.)')
+        .replace(/(^|[ \t])так как(?=[ \t])/gim, '$1т.к.')
+        .replace(/(^|[ \t])следовательно,?(?=[ \t])/gim, '$1⇒')
+        .split('\n').map(s => s.trim()).filter(Boolean)
+      const centers = lines.findIndex(s => /^O и H\s*[-–—]\s*центры шара и сечения\.?$/i.test(s))
+      if (centers >= 0 && lines.some(s => /\bO[A-Z]\s*=\s*R\b/.test(s)) && lines.some(s => /[A-Z]H\s*=\s*r\(сеч\.\)/.test(s))) {
+        lines.splice(centers,1)
+      }
+      const goal = lines.findIndex(s => /^(?:Найти|Доказать)\s*[:.]/i.test(s))
+      const given = lines.findIndex(s => /^Дано\s*[:.]/i.test(s))
+      const solution = lines.findIndex(s => /^(?:Решение|Доказательство|Ответ)\s*[:.]/i.test(s))
+      if (goal >= 0 && given > goal && (solution === -1 || given < solution)) {
+        const end = solution < 0 ? lines.length : solution
+        lines.splice(goal,0,...lines.splice(given,end-given))
+      }
+      compactGiven(lines)
+      const first = lines.findIndex(s => /^Решение\s*[:.]$/i.test(s)) + 1
+      if (first && lines[first]) lines[first] = addStandardFormula(lines[first],raw)
+      return lines.join('\n')
+    }
+
+    // Для нестандартного чертежа принимаем только именованные точки и связи.
+    // Размеры листа и координаты ограничены, графику строит сам Tutor.
+    function readSketch(line) {
+      const fields = line.slice(6).trim().split('|')
+      if (fields.length > 5 || line.length > 1600) return null
+      const [dots, visible, hidden, rings, corners] = Array.from({length:5}, (_,i) =>
+        (fields[i] || '').trim().split(/\s+/).filter(v => v && v !== '-'))
+      if (dots.length < 1 || dots.length > 24 || !(visible.length || hidden.length || rings.length)) return null
+      const positions = new Map()
+      for (const token of dots) {
+        const m = /^([A-ZА-ЯЁ]\d?'?):(\d{1,3}),(\d{1,3})$/.exec(token)
+        if (!m || positions.has(m[1])) return null
+        const x = Number(m[2]), y = Number(m[3])
+        if (x < 12 || x > 308 || y < 12 || y > 208) return null
+        positions.set(m[1], [x,y])
+      }
+      const segments = [], ellipses = [], angles = []
+      for (const [parts, dashed] of [[visible,false],[hidden,true]]) {
+        for (const token of parts) {
+          const pair = token.split('-').map(name => positions.get(name))
+          if (pair.length !== 2 || !pair.every(Boolean) || pair[0] === pair[1]) return null
+          segments.push([...pair,dashed])
+        }
+      }
+      for (const token of rings) {
+        const m = /^([^:]+):(\d{1,3}),(\d{1,3})$/.exec(token)
+        if (!m || !positions.has(m[1])) return null
+        const [x,y] = positions.get(m[1]), rx = Number(m[2]), ry = Number(m[3])
+        if (!rx || !ry || x-rx < 0 || x+rx > 320 || y-ry < 0 || y+ry > 220) return null
+        ellipses.push([x,y,rx,ry])
+      }
+      for (const token of corners) {
+        const names = token.split('-')
+        if (names.length !== 3 || !names.every(name => positions.has(name))) return null
+        const [a,b,c] = names.map(name => positions.get(name))
+        const unit = p => {
+          const dx = p[0]-b[0], dy = p[1]-b[1], length = Math.hypot(dx,dy)
+          return length >= 12 ? [9*dx/length,9*dy/length] : null
+        }
+        const u = unit(a), v = unit(c)
+        if (!u || !v) return null
+        angles.push([[b[0]+u[0],b[1]+u[1]], [b[0]+u[0]+v[0],b[1]+u[1]+v[1]], [b[0]+v[0],b[1]+v[1]]])
+      }
+      return {code:'sketch', points:[...positions.keys()], sizes:[], sketch:{positions,segments,ellipses,angles}}
+    }
+
+    function readDrawing(line) {
+      if (/^sketch\s/i.test(line)) return readSketch(line)
+      const [head, dimensions = ''] = line.replace(/[*`]/g, '').trim().split('|')
+      const [key, ...labels] = head.trim().replace(/([A-Z])_?([₀-₉])/g,
+        (_, name, digit) => name + '₀₁₂₃₄₅₆₇₈₉'.indexOf(digit)).replace(/_([0-9])/g, '$1').split(/[\s,;]+/)
+      const code = key.toLowerCase()
+      if (!Object.hasOwn(GEO_TEMPLATES, code)) return null
+      const [names,, lengths] = GEO_TEMPLATES[code]
+      const points = labels.length ? labels : names.split(' ')
+      const shortCylinder = code === 'cylinder' && points.length === 4
+      if ((!shortCylinder && points.length !== names.split(' ').length) || new Set(points).size !== points.length ||
+          points.some(p => !/^[A-ZА-ЯЁ][0-9]?'?$/.test(p))) return null
+      const values = dimensions.trim().split(/\s+/)
+      const sizes = values.length === lengths.split(' ').length
+        ? values.map(s => /^\d{1,5}([,.]\d{1,3})?$/.test(s) && Number(s.replace(',', '.')) > 0 ? s.replace('.', ',') : '')
+        : []
+      return {code, points, sizes}
+    }
+
+    // Отношение катетов общее для проекции тела и его сечения.
+    // Диагональ и один катет тоже однозначно задают пропорции.
+    function legRatio(sizes,i,j,k,fallback) {
+      let [w,h,d] = [i,j,k].map(n => Number(sizes[n]?.replace(',', '.')))
+      if (!w && h > 0 && d > h) w = Math.sqrt((d-h)*(d+h))
+      if (!h && w > 0 && d > w) h = Math.sqrt((d-w)*(d+w))
+      return w > 0 && h > 0 ? w/h : fallback
+    }
+
+    function fitGeometry(ratio,maxW,maxH) {
+      // Минимум места для обозначений у почти вырожденных фигур.
+      const r = Math.min(4,Math.max(0.3,ratio))
+      return [Math.min(maxW,maxH*r),Math.min(maxH,maxW/r)]
+    }
+
+    function solidFigures({code, points, sizes, sketch}) {
+      const ink = '#152638', blue = '#086CC0', grey = '#62798E'
+      let content = '', result = ''
+      const path = (d, color = ink, hidden = false, fill = 'none') => {
+        content += `<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${hidden ? 1.5 : 2}"${hidden ? ' stroke-dasharray="5 5"' : ''}/>`
+      }
+      const line = (a,b, color = ink, hidden = false) => path(`M${a}L${b}`,color,hidden)
+      const shape = (pts, color = ink, fill = 'none') => path('M' + pts.join('L') + 'Z',color,false,fill)
+      const focus = (...pts) => shape(pts, blue, '#e6f3ff')
+      const ring = (cx,cy,rx,ry,backHidden = true) => {
+        const start = `M${cx-rx} ${cy}a${rx} ${ry} 0 0 `
+        path(start + '1 ' + 2*rx + ' 0', backHidden ? grey : ink, backHidden)
+        path(start + '0 ' + 2*rx + ' 0')
+      }
+      const right = ([x,y], dx = 10, dy = -10) => path(`M${x+dx} ${y}v${dy}h${-dx}`,blue)
+      const dot = ([x,y], i, dx = 0, dy = 18) => {
+        const label = points[i].replace(/([0-9])/g, '<tspan dy="4" font-size="12">$1</tspan>')
+        content += `<circle cx="${x}" cy="${y}" r="2.6" fill="${ink}"/><text x="${x+dx}" y="${y+dy}">${label}</text>`
+      }
+      const dim = (i,x,y) => {
+        if (sizes[i]) content += `<text x="${x}" y="${y}" fill="${blue}" font-family="Arial,sans-serif" font-size="14" font-style="normal" stroke="white" stroke-width="4" paint-order="stroke">${sizes[i]}</text>`
+      }
+      function panel(title, height = 224) {
+        result += `<details class="geo-sketch" open><summary>${title}</summary><svg viewBox="0 0 320 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${title}" fill="${ink}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" font-size="18" font-style="italic" text-anchor="middle">${content}</svg></details>`
+        content = ''
+      }
+      function triangle(i,j,k, dims, title = 'Прямоугольный треугольник') {
+        const [w,h] = legs(dims[1],dims[0],dims[2],190,126,1.3)
+        const x = 160-w/2, y = 22+h
+        const a = [x,22], b = [x,y], c = [x+w,y]
+        focus(a,b,c)
+        right(b)
+        dot(a,i,-14,3); dot(b,j,-14,8); dot(c,k,14,7)
+        dim(dims[0],x-27,y-h/2+5); dim(dims[1],160,y+21); dim(dims[2],185,y-h/2-9)
+        panel(title + ' ' + points[i] + points[j] + points[k],y+34)
+      }
+      function legs(i,j,k,maxW,maxH,fallback) {
+        return fitGeometry(legRatio(sizes,i,j,k,fallback),maxW,maxH)
+      }
+      if (sketch) {
+        const {positions, segments, ellipses, angles} = sketch
+        for (const [x,y,rx,ry] of ellipses) ring(x,y,rx,ry,false)
+        for (const [a,b,dashed] of segments) line(a,b,dashed ? grey : ink,dashed)
+        for (const [a,b,c] of angles) path(`M${a}L${b}L${c}`,blue)
+        // Подпись помещаем в самый широкий свободный угол между рёбрами.
+        points.forEach((name,i) => {
+          const p = positions.get(name)
+          const directions = segments.filter(([a,b]) => a===p || b===p).map(([a,b]) => {
+            const q = a === p ? b : a
+            return Math.atan2(q[1]-p[1],q[0]-p[0])
+          }).sort((a,b) => a-b)
+          let angle = -Math.PI/4, gap = 0
+          directions.forEach((start,j) => {
+            const span = (directions[j+1] ?? directions[0]+2*Math.PI) - start
+            if (span > gap) { gap = span; angle = start+span/2 }
+          })
+          const x = Math.max(12,Math.min(308,p[0]+16*Math.cos(angle)))
+          const y = Math.max(17,Math.min(212,p[1]+16*Math.sin(angle)+5))
+          dot(p,i,x-p[0],y-p[1])
+        })
+        panel('Чертёж',220)
+      } else if (code === 'right') {
+        triangle(0,1,2,[0,1,2])
+      } else if (code === 'cone') {
+        const ratio=legRatio(sizes,0,1,2,0.75)
+        const [radius,height]=fitGeometry(ratio,112,185)
+        const S=[160,24], O=[160,24+height], A=[160-radius,O[1]], B=[160+radius,O[1]]
+        const depth=Math.max(22,radius*0.25)
+        ring(...O,radius,depth)
+        line(S,A); line(S,B)
+        line(A,O,grey,true); line(S,O,blue,true); line(O,B,blue,true)
+        right(O)
+        dot(S,0,0,-8); dot(O,1,-11,16); dot(A,2,-15,4); dot(B,3,15,4)
+        panel('Конус',O[1]+depth+12)
+        const [w,h]=fitGeometry(ratio,114,155), y=24+h
+        const top=[160,24], left=[160-w,y], mid=[160,y], end=[160+w,y]
+        focus(top,mid,end); line(left,top); line(left,mid); right(mid)
+        dot(top,0,0,-7); dot(mid,1); dot(left,2,-13,7); dot(end,3,13,7)
+        dim(0,160+w/2,y+20); dim(1,136,y-h/2+6); dim(2,184+w/2,y-h/2-8)
+        panel('Осевое сечение ' + points[0]+points[2]+points[3],y+34)
+      } else if (code === 'cylinder' || code === 'slice') {
+        const axial = code === 'cylinder'
+        const centers = axial && points.length === 6
+        const ratio = axial ? legRatio(sizes,0,1,2,1.25) : 212/131
+        const [width,height] = fitGeometry(ratio,212,216)
+        const radius = width/2, depth = Math.max(9,radius*0.25)
+        const top = axial ? depth+(centers?31:14) : 44, bottom = top+height
+        const O=[160,bottom], T=[160,top]
+        const x = axial ? radius : 82, offset = axial ? 0 : 17
+        const A=[160-x,bottom+offset], B=[160+x,bottom+offset], C=[160+x,top+offset], D=[160-x,top+offset]
+        ring(...O,radius,depth); ring(...T,radius,depth,false)
+        line([160-radius,top],[160-radius,bottom]); line([160+radius,top],[160+radius,bottom])
+        if (!axial || centers) line(T,O,grey,true)
+        if (axial) {
+          line(A,C,blue,true)
+          if (centers) {
+            line(A,B,blue,true); line(D,C,blue)
+            dot(O,4,0,depth+19); dot(T,5,0,-depth-11)
+          }
+        } else {
+          line(A,B,blue,true); line(D,C,blue); line(A,D,blue); line(B,C,blue)
+          line(O,A,grey,true); line(O,[160,192],blue,true)
+          dot(O,4,12,-6); dot([160,192],5,0,28)
+        }
+        const dx = axial ? 15 : 40
+        dot(A,0,-dx,8); dot(B,1,dx,8); dot(C,2,dx,-2); dot(D,3,-dx,-2)
+        panel('Цилиндр',axial ? bottom+depth+(centers?30:14) : 224)
+        if (axial) {
+          const [w,h]=fitGeometry(ratio,208,192), x=160-w/2, y=30+h
+          const a=[x,y], b=[x+w,y], c=[x+w,30], d=[x,30]
+          focus(a,b,c); line(a,d); line(d,c); right(b,-10)
+          dot(a,0,-14,5); dot(b,1,14,5); dot(c,2,14,5); dot(d,3,-14,5)
+          if (centers) { dot([160,y],4); dot([160,30],5,0,-13) }
+          dim(0,160,y+(centers?39:21))
+          dim(1,x+w+25,y-h/2+6); dim(2,160-Math.min(21,w*0.23),y-h/2-7)
+          panel('Осевое сечение ' + points.slice(0,4).join(''),y+(centers?50:34))
+        } else {
+          triangle(4,5,0,[1,null,0],'В основании')
+          const a=[72,132], b=[248,132], c=[248,23], d=[72,23]
+          focus(a,b,c,d); right(b,-10)
+          dot(a,0,-14,6); dot(b,1,14,6); dot(c,2,14,5); dot(d,3,-14,5)
+          dim(2,272,83)
+          panel('Сечение ' + points.slice(0,4).join(''),152)
+        }
+      } else if (code === 'frustum') {
+        const A=[44,172], B=[276,172], C=[218,43], D=[102,43], O=[160,172], T=[160,43], H=[218,172]
+        ring(...O,116,29); ring(...T,58,16,false)
+        line(A,D); line(B,C); line(A,B,grey,true); line(D,C,blue)
+        line(T,O,grey,true); line(C,H,blue,true); right(H)
+        dot(A,0,-13,6); dot(B,1,13,6); dot(C,2,13,0); dot(D,3,-13,0)
+        dot(O,4,-7,17); dot(T,5,0,-22); dot(H,6,0,17)
+        panel('Усечённый конус')
+        const a=[40,147], b=[280,147], c=[216,30], d=[104,30], h=[216,147]
+        focus(c,h,b); line(a,d); line(d,c); line(a,h); line([160,30],[160,147],grey,true); right(h)
+        dot(a,0,-13,6); dot(b,1,13,6); dot(c,2,12,-6); dot(d,3,-12,-6)
+        dot([160,147],4); dot([160,30],5,0,-12); dot(h,6)
+        dim(1,188,19); dim(2,197,92); dim(3,268,82)
+        const radius = sizes[0] ? ' · ' + points[4] + points[1] + ' = ' + sizes[0] : ''
+        panel('Осевое сечение ' + points.slice(0,4).join('') + radius,182)
+      } else if (code === 'sphere' || code === 'ball') {
+        const O=[160,112]
+        ring(...O,94,94,false)
+        if (code === 'sphere') {
+          const ratio=Math.max(0.45,Math.min(3,legRatio(sizes,2,1,0,1.59)))
+          const dist=94/Math.hypot(1,ratio), radius=ratio*dist, y=112-dist
+          const H=[160,y], A=[160-radius,y], B=[160+radius,y]
+          const depth=Math.min(16,radius*0.2,(y-18)*0.63)
+          ring(...H,radius,depth)
+          line(A,B,blue,true); line(O,H,blue,true); line(O,A,blue,true)
+          const mark=Math.min(9,depth*0.68)
+          right(H,-mark,mark)
+          dot(O,0,9,16); dot(H,1,15,depth+15); dot(A,2,-14,-2); dot(B,3,14,-2)
+          panel('Сечение шара')
+          triangle(0,1,2,[1,2,0],'Радиус сечения ·')
+        } else {
+          ring(...O,94,22)
+          line([66,112],[254,112],blue,true)
+          dot(O,0); dot([66,112],1,-14,6); dot([254,112],2,14,6)
+          dim(0,205,105)
+          panel('Шар и большой круг')
+        }
+      } else if (code === 'tangent') {
+        const O=[109,113], A=[109,31], P=[272,31]
+        ring(...O,82,82,false); ring(...O,82,18)
+        line([58,31],P); line(O,P,blue,true); line(O,A,blue,true); right(A,10,10)
+        dot(O,0,0,16); dot(A,1,0,-12); dot(P,2,14,5)
+        panel('Касательная к сфере')
+        triangle(0,1,2,[0,1,2])
+      } else {
+        const three = code.endsWith('3'), edge = code.startsWith('edge')
+        const S=[160,24], A=three?[43,146]:[47,163], B=three?[191,194]:[208,197]
+        const C=three?[246,116]:[273,139], D=[112,105]
+        const O=three?[160,152]:[160,151]
+        const M=[(A[0]+B[0])/2,(A[1]+B[1])/2], center=three?4:5
+        line(A,B); line(B,C); line(C,S); line(S,A); line(S,B)
+        if (three) line(A,C,grey,true)
+        else { line(C,D,grey,true); line(D,A,grey,true); line(S,D,grey,true); dot(D,4,15,-3) }
+        line(S,O,blue,true)
+        line(O,edge?A:M,blue,true); line(S,edge?A:M,blue)
+        dot(S,0,0,-8); dot(A,1,-14,6); dot(B,2,9,18); dot(C,3,14,5)
+        dot(O,center,three?0:10,three?22:16)
+        if (!edge) dot(M,center+1,-6,19)
+        panel(three?'Треугольная пирамида':'Четырёхугольная пирамида')
+        triangle(0,center,edge?1:center+1,[1,0,2],edge?'Боковое ребро ·':'Апофема ·')
+      }
+      return result
+    }
+
+    // Если пропущена команда, рисунок возможен только при совпадении
+    // стандартных обозначений в самом решении и однозначном типе тела.
+    function standardDrawing(text) {
+      const body = text.replace(/₁/g, '1')
+      const has = (...parts) => parts.every(part => body.includes(part))
+      const cone = /конус/i.test(body), cylinder = /цилиндр/i.test(body)
+      const sphere = /шар|сфер/i.test(body), pyramid = /пирамид/i.test(body)
+      if ([cone,cylinder,sphere,pyramid].filter(Boolean).length !== 1 || /наклонн/i.test(body)) return null
+      if (cone && /усеч/i.test(body)) return has('ABCD','O1','CH','OB') ? 'frustum' : null
+      if (cone && has('SAB','SO') && (has('OA') || has('OB'))) return 'cone'
+      if (cylinder && /осев/i.test(body) && has('ABCD','O1','AB') && /(^|[^A-Z0-9])O(?!1)/.test(body)) return 'cylinder'
+      if (sphere && has('OH','AH','OA','AB') && /сечени/i.test(body)) return 'sphere'
+      if (sphere && has('OA','PA','OP') && /касательн/i.test(body)) return 'tangent'
+      if (pyramid && /правильн/i.test(body) && has('SABC','SO')) {
+        const n = has('SABCD') ? '' : /треугольн/i.test(body) ? '3' : null
+        if (n !== null && has('SM','OM','AB') && /середин/i.test(body)) return 'pyramid' + n
+        if (n !== null && has('SA','OA')) return 'edge' + n
+      }
+      return null
+    }
+
+    function geometryHtml(text, raw, escape) {
+      const diagrams = []
+      const commands = Array.from(raw.matchAll(DRAW_LINE), match => match[1].replace(/[*`]/g, '').trim())
+      // Старые команды photo не должны заслонять восстановленный чертёж.
+      const legacy = commands.some(cmd => /^photo\b/i.test(cmd))
+      if (!commands.length || legacy && commands.length === 1) {
+        const fallback = standardDrawing(text)
+        if (fallback) commands.push(fallback)
+      }
+      for (const cmd of commands) {
+        const spec = readDrawing(cmd)
+        if (spec && (!diagrams.length || spec.code === 'right')) diagrams.push(solidFigures(spec))
+        if (diagrams.length === 2) break
+      }
+      const blocks = []
+      let placed = false
+      for (const line of text.split('\n')) {
+        const m = /^(Дано|Найти|Доказать|Решение|Доказательство|Ответ)\s*[:.]\s*(.*)$/i.exec(line.trim())
+        if (!placed && m && /^(Решение|Доказательство)$/i.test(m[1])) {
+          blocks.push(...diagrams)
+          placed = true
+        }
+        if (m) {
+          const cls = /^(Найти|Доказать)$/i.test(m[1]) ? 'geo-goal' : /^Ответ/i.test(m[1]) ? 'geo-answer' : 'geo-step'
+          blocks.push(`<div class="${cls}"><strong>${escape(m[1])}:</strong> ${escape(m[2])}</div>`)
+        } else if (line.trim()) blocks.push('<div>' + escape(line) + '</div>')
+      }
+      if (!placed) blocks.push(...diagrams)
+      return '<div class="geo-solution">' + blocks.join('') + '</div>'
+    }
+
     const PROMPTS = {
       probability: 'Реши задания по теории вероятностей из ЕГЭ, профильная математика (задания 4 и 5). Пиши обычным текстом, без markdown и LaTeX: умножение обозначай точкой ·, степень — буквой в (0,8в4), сочетания C(5,3), факториал 5!. События обозначай ТОЛЬКО буквами A, B, C, D, F: P(A), P(B), P(C). Больше НИКАКИХ буквенных обозначений не вводи — ни n, ни m, ни p, ни q, ни k, ни H1: любую величину называй словами с числом («всего исходов - 8», «благоприятных - 3», «красных шаров - 5», «вероятность попадания - 0,8»). Курс 10-11 класса, профиль: классическое определение вероятности, комбинаторика, теоремы сложения и умножения, независимые и несовместные события, противоположное событие, условная вероятность, формула полной вероятности, схема Бернулли. Ничего сверх этого. Оформляй как образцовое решение из сборника, 3-5 строк на задачу. Первая строка — «P(A) - краткое описание события словами по условию». Вторая — данные словами с числами через запятую. Третья — вычисление: подставляй числа сразу, без буквенных формул, а каждое сочетание ОБЯЗАТЕЛЬНО расписывай через факториалы, C(5,4) = 5!/(4!·1!) = 5, в схеме Бернулли особенно, за пропуск снижают баллы. Последняя строка — «Ответ: число». Это описание структуры, а не нумерация: не печатай в ответе «1)», «2)» и подобные пометки. В каждой задаче обозначения начинаются заново, первое событие всегда A. Если в задаче есть пункты а), б) — каждый пункт решай как ОТДЕЛЬНУЮ задачу со своим «Ответ:», между пунктами пустая строка; в TASKS каждый пункт считается отдельной задачей. Обыкновенную дробь ОБЯЗАТЕЛЬНО сокращай до конца, пока она не станет несократимой: 10/455 = 2/91, а не 10/455. Ответ — целое число или десятичная дробь с запятой; если деление даёт бесконечную дробь, оставь несократимую обыкновенную. Округляй только если этого требует условие. Условие не переписывай. Без оборотов «применим теорему» и «отсюда следует». Первая строка: TASKS:[кол-во]. Пустая строка между задачами. Без вступлений и без рассуждений о формате.',
       algebra: 'Реши задания на фото. Никакого LaTeX и markdown. КАЖДАЯ задача начинается со строки с её номером: 1., 2. и так далее — без слова Задание. Если в задании есть пункты а), б), в) — каждый пункт решай как ОТДЕЛЬНУЮ задачу: своя строка номера с буквой (3а., 3б.), своё решение, свой Ответ, между пунктами пустая строка; в TASKS каждый пункт считается отдельной задачей. ВНУТРИ задачи пустых строк не делай, все строки решения идут подряд. Пустая строка ставится ТОЛЬКО между задачами. Квадрат и куб пиши знаками ² и ³, для степеней выше третьей — буквой в (xв4). Корень пиши как кр(...), подкоренное выражение ВСЕГДА в скобках; для корня степени n степень идёт сразу после кр: кр3(48) — кубический корень из 48, кр(3) — квадратный корень из трёх. Умножение — ·, деление — знаком /. Производная начинается со штриха: y\' =. Последняя строка задачи — Ответ. Первая строка: TASKS:[кол-во]. Без вступлений. Бесконечность пиши знаком ∞, «не равно» — знаком ≠. В обозначениях не используй подчёркивание: не x_max, а «точка максимума x = …». Пиши коротко, как решение в тетради: только формулы, подстановка чисел и результат, каждое действие — отдельной строкой. Никаких поясняющих фраз («Найдём…», «Так как…», «Следовательно…», «Значит…», «Подставим…») и никакого пересказа условия словами. Первая строка решения — сама функция или уравнение из условия (y = …). Область определения пиши, только если она не вся числовая прямая. Обыкновенные дроби не переводи в смешанные числа: пиши 7/2, а не 3 1/2 и не «3 целых 1/2».',
-      geometry: 'Реши задания на фото. Никакого LaTeX и markdown. КАЖДАЯ задача начинается со строки с её номером: 1., 2. и так далее. Если в задании есть пункты а), б), в) — каждый пункт решай как ОТДЕЛЬНУЮ задачу: своя строка номера с буквой (3а., 3б.), своё решение, свой Ответ, между пунктами пустая строка; в TASKS каждый пункт считается отдельной задачей. ВНУТРИ задачи пустых строк не делай — Дано, Решение и Ответ идут подряд, каждое с новой строки. Пустая строка ставится ТОЛЬКО между задачами. Квадрат и куб пиши знаками ² и ³ (см², м³), для степеней выше третьей — буквой в (xв4). Корень пиши как кр(...), подкоренное выражение ВСЕГДА в скобках; для корня степени n степень идёт сразу после кр: кр3(48) — кубический корень из 48, кр(3) — квадратный корень из трёх. Умножение — ·, деление — знаком /. Ответ доводи до числа с единицами измерения, десятичная дробь через запятую. Первая строка: TASKS:[кол-во]. Без вступлений. Пиши коротко, как решение в тетради: только формулы, подстановка чисел и результат, каждое действие — отдельной строкой. Никаких поясняющих фраз («Найдём…», «Так как…», «Следовательно…», «Значит…», «Подставим…») и никакого пересказа условия словами. Решение — формулы и вычисления без слов. Обыкновенные дроби не переводи в смешанные числа: пиши 7/2, а не 3 1/2 и не «3 целых 1/2». Векторы всегда помечай стрелкой сразу после имени, в решении и в ответе: MN→, k→, 3k→ + t→. Координаты вектора пиши в круглых скобках сразу после стрелки: MN→(3; -1; 5), 3k→ + t→ = (1; 0; 7). Фигурные скобки не используй, даже если они есть в условии. Точки — без стрелки: M(1; 0; 2). Длина вектора — |MN→|, скалярное произведение — k→ · t→, угол между векторами — cos(k→, t→). Длины отрезков и числа стрелку не получают.',
+      geometry: GEOMETRY_PROMPT,
       physics: 'Реши задания на фото. Никакого LaTeX и markdown. КАЖДАЯ задача начинается со строки с её номером: 1., 2. и так далее. Если в задании есть пункты а), б), в) — каждый пункт решай как ОТДЕЛЬНУЮ задачу: своя строка номера с буквой (3а., 3б.), своё решение, свой Ответ, между пунктами пустая строка; в TASKS каждый пункт считается отдельной задачей. ВНУТРИ задачи пустых строк не делай — Дано, Найти, Решение и Ответ идут подряд, каждое с новой строки. Пустая строка ставится ТОЛЬКО между задачами. Все величины переводи в СИ. Квадрат и куб пиши знаками ² и ³ (м/с², м³), для степеней выше третьей — буквой в (xв4). Корень пиши как кр(...), подкоренное выражение ВСЕГДА в скобках; для корня степени n степень идёт сразу после кр: кр3(48) — кубический корень из 48, кр(3) — квадратный корень из трёх. Умножение — ·, деление — знаком /. Ответ доводи до числа с единицами измерения, десятичная дробь через запятую. Первая строка: TASKS:[кол-во]. Без вступлений. Если в условии сказано, в каких единицах дать ответ (например «найти в см», «в км/ч»), в строке Ответ дай именно в этих единицах. Бесконечность пиши знаком ∞, «не равно» — знаком ≠. Пиши коротко, как решение в тетради: только формулы, подстановка чисел и результат, каждое действие — отдельной строкой. Никаких поясняющих фраз («Найдём…», «Так как…», «Следовательно…», «Значит…», «Подставим…») и никакого пересказа условия словами. Дано и Найти — только обозначения с числами, Решение — формулы и вычисления без слов. Обыкновенные дроби не переводи в смешанные числа: пиши 7/2, а не 3 1/2 и не «3 целых 1/2».',
       history: 'Реши задания на фото. ТОЛЬКО краткий ответ: цифры, даты или фамилии. Формат: "1. ответ" на каждой строке. Сопоставление: только цифры слитно (пример: "5. 3142"). Никаких букв A,Б,В — только цифры. Никаких пояснений.',
       russian: 'Реши задания ЕГЭ по русскому языку с фото. Никакого markdown, никаких пояснений и рассуждений — только ответ, как его записывают в бланк ЕГЭ. Цифры пишутся слитно по возрастанию, без пробелов и запятых: 135. Ответ-слово пиши строчными буквами; если слов несколько, разделяй их пробелом. Если задание требует заменить или исключить слово, пиши то слово, которое идёт в бланк, а не исходное. Решай все задания, которые видно на фото. Ничего не додумывай и не восстанавливай по смыслу. Если часть задания физически не видна — обрезана, смазана, закрыта, — напиши для него «не разобрано» и переходи к следующему. «Не разобрано» пиши ТОЛЬКО из-за нечитаемого снимка, а не из-за сложности задания: всё, что видно, решай. Пиши обычными буквами, цифрами и знаками с клавиатуры: без надстрочных и подстрочных знаков, без стрелок и математических символов — текст должен одинаково читаться и на телефоне, и на часах. Черновик своих рассуждений не выводи никогда. Формат: "1. ответ" на каждой строке. Первая строка: TASKS:[кол-во]. Без вступлений.',
       society: 'Обществознание. ТОЛЬКО краткий ответ: цифры или слова. Формат: "1. ответ" на каждой строке. Сопоставление: только цифры слитно ("5. 3142"). Никаких букв A,Б,В. Макс 3-5 слов. Никаких пояснений.',
       other: 'Реши задание на фото. Без вступлений. Только ответ.',
     }
+
+    PROMPTS.algebra += `
+Для неравенств, особенно ЕГЭ №15, действуют следующие уточнения. Сохрани TASKS, номера заданий и разделение пустой строкой только между заданиями. Внутри решения не нумеруй шаги. Пиши как в бланке №2, по одному действию в строке. Здесь нужны короткие обоснования существенных переходов. Оставляй только применимые шаги.
+Начни с исходного неравенства. Укажи ОДЗ до сокращений. Знаменатели ≠ 0, под чётным корнем ≥ 0, у каждого логарифма аргумент > 0, основание > 0 и ≠ 1. Сохрани эти ограничения до конца, включая вложенные функции.
+При замене укажи t и его допустимые значения. Учти монотонность, при убывании меняй знак сравнения. Проверяй условия возведения в квадрат и рационализации. Не дели на выражение неизвестного знака. Для дроби перенеси всё влево, приведи к общему знаменателю, разложи на множители.
+Если получилось квадратное неравенство, запиши его отдельной строкой в виде ax²+bx+c ≤ 0 или at²+bt+c > 0 с нужным знаком и числовыми коэффициентами. По возможности убери дроби положительным множителем. Покажи разложение или дискриминант и корни. Приложение само строит параболу, не рисуй её символами и не выдавай код.
+В методе интервалов расположи нули и запреты по возрастанию. Укажи знаки слева направо текстом или обоснуй знак на каждом нужном промежутке. При чётной кратности знак сохраняется. Исключи запреты, при нестрогом знаке проверь каждый допустимый нуль, даже одиночный.
+Пересеки с ограничениями, вернись к исходной переменной по всем ветвям. Проверь спорные концы в исходном выражении. Закончи точным ответом, без округлений. У бесконечности круглая скобка.
+На часах нужны короткие строки. Пиши ≤, ≥, ≠, ∞, ∪, они автоматически станут <=, >=, !=, беск, U. Для отдельной точки используй {3}, для пустого ответа "нет решений". Пиши log2(x) для логарифма по основанию 2, кр(5) для корня, (x+1)/(x-2) для дроби, 3^x для переменной степени. Не используй таблицы, стрелочные схемы и рисунки.
+Пример одного решения внутри ответа, без заголовка TASKS:
+15.
+2^(log2(log2(x))) + (log4(x))² - 3 ≤ 0
+ОДЗ: x > 0, log2(x) > 0, т.е. x > 1
+t = log2(x) > 0
+2^(log2(t)) = t, log4(x) = t/2
+t + t²/4 - 3 ≤ 0
+t² + 4t - 12 ≤ 0
+(t+6)(t-2) ≤ 0
+Нули: -6, 2. Знаки: + - +
+-6 ≤ t ≤ 2
+С учётом t > 0: 0 < t ≤ 2
+0 < log2(x) ≤ 2
+2 > 1, функция возрастает
+1 < x ≤ 4
+1 вне ОДЗ, при 4 получаем 0
+Ответ: (1;4]
+Пример фрагмента с отдельной точкой после замены:
+t = 3^x > 0, t ≠ 9
+(t-3)²/((t-9)(t+9)) ≥ 0
+Нули: 3. Запреты: -9, 9
+Точки: -9, 3, 9
+Знаки: + - - +
+При t = 3 дробь равна 0
+t < -9 или t = 3 или t > 9
+С учётом t > 0: t = 3 или t > 9
+3^x = 3 или 3^x > 3²
+3 > 1, поэтому x = 1 или x > 2
+Ответ: {1} ∪ (2;+∞)
+Решай только присланные задания. Примеры показывают оформление.`
 
     let geoBoard = null
 
@@ -2414,6 +2856,10 @@
     function parseAndRenderGeometry(rawAnswer) {
       const match = rawAnswer.match(/FIGURE_JSON:(\{[\s\S]*\})\s*$/)
       if (!match) { renderFigure(null); return rawAnswer }
+      if (Array.from(rawAnswer.matchAll(DRAW_LINE)).length) {
+        renderFigure(null)
+        return rawAnswer.slice(0,match.index).trim()
+      }
       try {
         const fig = JSON.parse(match[1])
         renderFigure(fig)
@@ -2422,9 +2868,9 @@
     }
 
     let currentSubject = 'other'
-    const MODEL_FAST = 'google/gemini-4-carbon'
+    const MODEL_ASTRA = 'openai/gpt-6.3-astra'
     const MODEL_STRONG = 'anthropic/claude-opus-5'
-    let currentModel = MODEL_FAST
+    let currentModel = MODEL_ASTRA
 
     function openSettingsForTab() {
       cancelShooting()
@@ -2439,7 +2885,7 @@
 
     function toggleModel() {
       const isPro = currentModel === MODEL_STRONG
-      currentModel = isPro ? MODEL_FAST : MODEL_STRONG
+      currentModel = isPro ? MODEL_ASTRA : MODEL_STRONG
       document.getElementById('modelSelect').value = currentModel
       updateModelBtn()
     }
@@ -2447,9 +2893,9 @@
     function updateModelBtn() {
       const btn = document.getElementById('modelBtn')
       const isPro = currentModel === MODEL_STRONG
-      btn.textContent = isPro ? 'Opus' : 'Carbon'
-      btn.title = isPro ? 'Claude Opus 5' : 'Gemini 4 Carbon'
-      btn.dataset.state = isPro ? 'pro' : 'carbon'
+      btn.textContent = isPro ? 'Opus' : 'Astra'
+      btn.title = isPro ? 'Claude Opus 5' : 'GPT-6.3 Astra'
+      btn.dataset.state = isPro ? 'pro' : 'astra'
     }
 
 
@@ -2496,7 +2942,7 @@
 
     function autoModelForSubject() {
       if (currentSubject === 'history') {
-        currentModel = MODEL_FAST
+        currentModel = MODEL_ASTRA
         document.getElementById('modelSelect').value = currentModel
         updateModelBtn()
       }
@@ -2982,8 +3428,8 @@
       let result
       try {
         result = await callPolza({
-          model: MODEL_FAST,
-          max_tokens: 400,
+          model: MODEL_ASTRA,
+          max_tokens: 1200, reasoning_effort: 'low', include_reasoning: false,
           messages: [{ role: 'user', content: [{ type: 'text', text: VOICE_QUESTION_PROMPT + historyBlock + 'Вопрос: ' + question }] }]
         }, 20000)
       } catch (e) {
@@ -3187,10 +3633,91 @@
     // Текст задания без строки номера. Номер модель пишет, чтобы приложение разбило ответ
     // и подписало кнопки, а на карточке и на часах он лишний: подпись там уже есть.
     function taskBody(task) {
-      const text = String(task)
+      const text = currentSubject === 'geometry' ? withoutDrawings(task) : String(task)
       const m = TASK_NUMBER_RE.exec(text)
-      if (!m) return text.trim()
-      return text.slice(m[0].length).replace(/^[ \t]*\n?/, '').trim()
+      const body = text.slice(m ? m[0].length : 0).trim()
+      return currentSubject === 'geometry' ? geometryText(body,task) : body
+    }
+
+    // Разбираем только отдельную строку с квадратным неравенством. Не извлекаем
+    // многочлен из знаменателя, системы или цепочки преобразований.
+    function quadraticStep(line) {
+      const s = line.replace(/\s/g, '').replace(/[−–]/g, '-').replace(/х/g, 'x')
+        .replace(/[≤⩽]/g, '<=').replace(/[≥⩾]/g, '>=').replace(/,/g, '.')
+      const m = /^([+-]?(?:\d+(?:\.\d+)?[·*×]?)?)([xt])(?:²|\^2|в2)(?:([+-](?:\d+(?:\.\d+)?[·*×]?)?)\2)?([+-]\d+(?:\.\d+)?)?([<>]=?)0$/.exec(s)
+      if (!m) return null
+      // Приводим конечные десятичные дроби к целым, чтобы не потерять двойной корень.
+      const terms = [m[1], m[3] ?? '0', m[4] ?? '0'].map(v => /^[+-]?$/.test(v) ? v + '1' : v.replace(/[·*×]$/, ''))
+      const digits = Math.max(...terms.map(v => (v.split('.')[1] || '').length))
+      if (digits > 7) return null
+      const [a, b, c] = terms.map(v => Math.round(Number(v) * 10 ** digits))
+      if (!a || Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) > 1e7) return null
+      const d = b*b - 4*a*c
+      const rootLabel = numerator => {
+        const denominator = 2 * Math.abs(a)
+        if (!Number.isInteger(numerator)) return '≈' + Number((numerator / denominator).toPrecision(4)).toString().replace('.', ',')
+        let p = Math.abs(numerator), q = denominator
+        while (q) [p, q] = [q, p % q]
+        return p === denominator ? String(numerator / p) : (numerator / p) + '/' + (denominator / p)
+      }
+      const center = -b * Math.sign(a)
+      const labels = d < 0 ? [] : d === 0 ? [rootLabel(center)] :
+        [rootLabel(center - Math.sqrt(d)), rootLabel(center + Math.sqrt(d))]
+      if (labels.some(v => v.length > 9) || (labels.length === 2 && labels[0] === labels[1])) return null
+      return { variable: m[2], op: m[5], up: a > 0, labels }
+    }
+
+    function parabolaSvg({ variable, op, up, labels }) {
+      // Схема знаков именно этого шага, до пересечения с ОДЗ и обратной замены.
+      // Для двух корней вершина на 40 ниже оси, концы на 50 выше.
+      // Кривая Безье пересекает ось в 80 и 240. Для a < 0 отражаем её.
+      const points = labels.length === 2 ? [80, 240] : labels.length ? [160] : []
+      const end = up ? 10 : 110
+      const vertex = 60 + (up ? 1 : -1) * (points.length === 2 ? 40 : points.length ? 0 : -30)
+      const stops = [12, ...points, 304]
+      const positive = op[0] === '>'
+      const closed = op.endsWith('=')
+      const blue = '#086EC4'
+      let marks = ''
+      for (let i = 1; i < stops.length; i++) {
+        const left = stops[i - 1], right = stops[i]
+        const plus = points.length === 2 && i === 2 ? !up : up
+        if (plus === positive) marks += `<path d="M${left} 60H${right}" stroke="${blue}" stroke-width="4"/>`
+        const x = points.length === 2 ? [26, 160, 288][i - 1] : points.length ? [48, 272][i - 1] : 160
+        marks += `<text x="${x}" y="50" font-weight="600">${plus ? '+' : '−'}</text>`
+      }
+      points.forEach((x, i) => {
+        const anchor = points.length === 1 ? 'middle' : (i === 0) === up ? 'end' : 'start'
+        marks += `<circle cx="${x}" cy="60" r="4.5" stroke="${blue}" stroke-width="2" fill="${closed ? blue : 'white'}"/>
+          <text x="${x}" y="84" text-anchor="${anchor}">${labels[i]}</text>`
+      })
+      const desc = labels.length === 1 ? 'Нуль ' + labels[0] + (closed ? ' включён' : ' исключён') :
+        labels.length ? 'Нули ' + labels.join(' и ') + (closed ? ' включены' : ' исключены') : 'Действительных корней нет'
+      return `<svg xmlns="http://www.w3.org/2000/svg" class="parabola" viewBox="0 0 320 120" role="img"
+        aria-label="Парабола по ${variable}, ветви ${up ? 'вверх' : 'вниз'}. ${desc}. Синим выделены решения этого шага."
+        text-anchor="middle" fill="currentColor">
+        <path d="M12 60H308m-6 -5 6 5-6 5" stroke="currentColor" fill="none" stroke-width="1.5"/>
+        <path d="M40 ${end}Q160 ${2 * vertex - end} 280 ${end}" stroke="currentColor" fill="none" stroke-width="2.3"/>
+        <text x="308" y="46" font-style="italic">${variable}</text>${marks}</svg>`
+    }
+
+    // На часы и при повторной отправке уходит исходное решение. График живёт
+    // только в карточке, данные от модели всегда выводим как обычный текст.
+    function solutionHtml(text, raw = text) {
+      const escape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      if (currentSubject === 'geometry') return geometryHtml(withoutDrawings(text), raw, escape)
+      if (currentSubject !== 'algebra') return escape(text)
+      const lines = text.split('\n')
+      for (let i = 0; i < lines.length; i++) {
+        const step = quadraticStep(lines[i])
+        if (step) return escape(lines.slice(0, i + 1).join('\n')) + parabolaSvg(step) + escape(lines.slice(i + 1).join('\n'))
+      }
+      return escape(text)
+    }
+
+    function setSolutionText(id, text, raw = text) {
+      if (currentSubject === 'algebra' || currentSubject === 'geometry') document.getElementById(id).innerHTML = solutionHtml(text, raw)
+      else setText(id, text)
     }
 
     // Результаты живут отдельно для каждого предмета. Область ответа одна на всё
@@ -3259,8 +3786,7 @@
       // Очередь автоотправки принадлежала прежнему предмету: её задачи уже заменены
       // в lastTasks, и продолжение слало бы на часы чужие ответы.
       stopTaskQueue()
-      // Вторая половина ответа тоже принадлежала прежнему предмету.
-      stopHalves()
+      stopStandaloneBatch()
       // Заготовки ожидания принадлежат запросу, а не предмету: на другом экране им не место.
       hide('loadingCards')
       subjectViews[currentSubject] = captureSubjectView()
@@ -3286,7 +3812,7 @@
         const label = taskLabel(task, i)
         card.innerHTML = `
           <div class="task-num">№${taskLabelHtml(label)}</div>
-          <div class="task-text">${taskBody(task).replace(/</g, '&lt;')}</div>
+          <div class="task-text">${solutionHtml(taskBody(task), task)}</div>
         `
         list.appendChild(card)
         const btn = document.createElement('button')
@@ -3307,13 +3833,7 @@
     }
 
     // ===== Очередь заданий на часы =====
-    // Задания уходят строго по очереди, с первого по последнее: части одного задания — с паузой
-    // 15 с, между заданиями — 2 минуты, после последнего очередь останавливается сама.
-    // Короткие ответы без решения («135», «расположенный»), идущие подряд, уходят одним
-    // сообщением списком: по одному раз в две минуты четыре ответа русского шли бы шесть минут.
-    // Следующий шаг заводится только после предыдущего: если iPhone приостановил страницу,
-    // после возврата части не вываливаются пачкой, а идут дальше с тем же шагом.
-    const PART_GAP_MS = 15 * 1000
+    // Пауза только между заданиями. Короткие ответы подряд по-прежнему идут списком.
     const TASK_GAP_MS = 2 * 60 * 1000
     const SHORT_TASK_MAX = 40
     let autoSendCancel = null
@@ -3336,7 +3856,7 @@
     }
 
     // Пока идёт очередь, экран не гаснет: на заблокированном iPhone страница засыпает,
-    // и следующие части не ушли бы до разблокировки.
+    // и следующие задания не ушли бы до разблокировки.
     async function holdSendWakeLock() {
       if (sendWakeLock || !autoSendCancel || !navigator.wakeLock) return
       try {
@@ -3360,7 +3880,7 @@
 
     function stopTaskQueue() {
       if (sendQueue) { clearTimeout(sendQueue); sendQueue = null }
-      if (autoSendCancel) purgeWatchOutbox(autoSendCancel)
+      if (autoSendCancel) autoSendCancel.cancelled = true
       autoSendCancel = null
       releaseSendWakeLock()
     }
@@ -3401,44 +3921,33 @@
         if (i >= taskIdx || btn?.dataset.state === 'sending') setTaskBtnState(i, '')
       }
       holdSendWakeLock()
-      let unit = null
-      let partIdx = 0
-      const mark = (state) => { for (let i = unit.from; i <= unit.to; i++) setTaskBtnState(i, state) }
-      const step = () => {
+      const step = async () => {
+        if (token.cancelled) return
         sendQueue = null
-        if (token !== autoSendCancel) return
-        if (!unit) {
-          if (taskIdx >= tasks.length) {
-            // Ответ ещё дописывается: следующее задание вот-вот появится.
-            if (growing()) { sendQueue = setTimeout(step, 1000); return }
-            stopTaskQueue()
-            return
-          }
-          unit = watchUnit(tasks, taskIdx)
-          partIdx = 0
-          nextTaskIdx = taskIdx
-          mark('sending')
-        }
-        const complete = ok => {
-          if (token !== autoSendCancel) return
-          if (!ok) {
-            mark('error')
-            stopTaskQueue()
-            watchError()
-            return
-          }
-          partIdx++
-          if (partIdx < unit.parts.length) { sendQueue = setTimeout(step, PART_GAP_MS); return }
-          mark('done')
-          taskIdx = unit.to + 1
-          unit = null
-          nextTaskIdx = taskIdx
-          if (taskIdx < tasks.length || growing()) { sendQueue = setTimeout(step, TASK_GAP_MS); return }
+        if (taskIdx >= tasks.length) {
+          if (growing()) { sendQueue = setTimeout(step, 1000); return }
           stopTaskQueue()
+          return
         }
-        if (!unit.parts.length || !showWatchNotification(
-          watchTitle(unit.name, partIdx, unit.parts.length), unit.parts[partIdx], token, complete
-        )) complete(false)
+        const unit = watchUnit(tasks, taskIdx)
+        const mark = state => {
+          for (let i = unit.from; i <= unit.to; i++) setTaskBtnState(i, state)
+        }
+        nextTaskIdx = taskIdx
+        mark('sending')
+        const ok = await sendWatchBatch(unit.name, unit.parts, token)
+        if (token.cancelled) return
+        if (!ok) {
+          mark('error')
+          stopTaskQueue()
+          watchError()
+          return
+        }
+        mark('done')
+        taskIdx = unit.to + 1
+        nextTaskIdx = taskIdx
+        if (taskIdx < tasks.length || growing()) sendQueue = setTimeout(step, TASK_GAP_MS)
+        else stopTaskQueue()
       }
       step()
     }
@@ -3505,7 +4014,7 @@
     function showPhotoAnswer(data, early) {
       hide('loadingCards')
       const displayAnswer = currentSubject === 'geometry' ? parseAndRenderGeometry(data.answer) : (renderFigure(null), data.answer)
-      lastAnswer = stripTasksMarker(displayAnswer)
+      lastAnswer = stripTasksMarker(currentSubject === 'geometry' ? withoutDrawings(displayAnswer) : displayAnswer)
       const tasks = splitTasks(displayAnswer)
       if (early && early.started) {
         early.tasks.splice(0, early.tasks.length, ...tasks)
@@ -3524,7 +4033,8 @@
         setPhotoSolutions(lastTasks)
         // Одно задание: строка номера на карточке тоже лишняя. В сплошных предметах текст как есть —
         // там «1. ответ» на каждой строке и есть сам ответ.
-        setText('resultText', SINGLE_BLOCK_SUBJECTS.includes(currentSubject) ? lastAnswer : taskBody(lastAnswer))
+        const single = currentSubject === 'geometry' ? lastTasks[0] || lastAnswer : lastAnswer
+        setSolutionText('resultText', SINGLE_BLOCK_SUBJECTS.includes(currentSubject) ? lastAnswer : taskBody(single), lastTasks[0])
         document.getElementById('resultHeader').style.display = 'block'
         document.getElementById('resultResendBtn').style.display = 'block'
         document.getElementById('resultCost').textContent = ''
@@ -3547,16 +4057,8 @@
     }
 
     let nextTaskIdx = 0
-    async function resendToWatch() {
-      if (!lastAnswer) return
-      const btn = document.getElementById('resultResendBtn')
-      btn.disabled = true
-      try {
-        notifyAnswer(lastAnswer)
-        setTimeout(() => { btn.textContent = 'Отправить'; btn.disabled = false }, 2000)
-      } catch(e) {
-        btn.textContent = 'Ошибка'; btn.disabled = false
-      }
+    function resendToWatch() {
+      if (lastAnswer) notifyAnswer(lastAnswer)
     }
 
     // Доступ проверяем в настройках. Не держим камеру включённой между съёмками.
@@ -3796,7 +4298,7 @@
       lastWatchChunks = []
       updateHalfButtons()
       stopTaskQueue()
-      stopHalves()
+      stopStandaloneBatch()
       setPhotoSolutions([])
 
       lastFiles = files
