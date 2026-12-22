@@ -459,7 +459,7 @@
     <button class="icon-btn" onclick="openSettingsForTab()" aria-label="Настройки">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
-    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v86</span></a>
+    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v88</span></a>
     <button id="modelBtn" class="pill" data-state="astra" title="GPT-6.3 Astra" onclick="toggleModel()">Astra</button>
   </header>
 
@@ -853,7 +853,7 @@
       // одинаковые с обеих сторон, а у курсива «*слово*» — нет. Просмотр вперёд (?=)
       // не съедает следующий символ, иначе в цепочке «a * b * c» терялась средняя звёздочка.
       const plain = currentSubject === 'geometry'
-        ? withoutDrawings(body).replace(/<img\b[^>]*>/gi, '').replace(/[△▲]/g, 'тр. ').replace(/[∆Δ](?=[A-ZА-Я]{3})/g, 'тр. ')
+        ? plainCenterIndex(withoutDrawings(body)).replace(/<img\b[^>]*>/gi, '').replace(/[△▲]/g, 'тр. ').replace(/[∆Δ](?=(?:[A-ZА-Я]\d?){3})/g, 'тр. ')
             .replace(/∵/g, 'т.к. ').replace(/∴/g, '=> ').replace(/∟/g, 'прямой угол ')
         : String(body)
       const raw = plain.replace(/\\([lg])eqslant(?![a-zA-Z])/g, '\\$1eq')
@@ -2226,10 +2226,10 @@
 
     // Порядок точек задаёт одновременно инструкцию модели и подписи на рисунке.
     const GEO_TEMPLATES = {
-      cone: ['S O A B', 'прямой конус, S вершина, O центр, AB диаметр, SA и SB образующие', 'OB SO SB'],
+      cone: ['S O A B', 'прямой конус, S вершина, O центр основания, SO высота, AB диаметр, OA и OB радиусы, SA и SB образующие', 'OB SO SB'],
       cylinder: ['A B C D O O1', 'прямой цилиндр, осевое сечение ABCD, AB и DC диаметры с центрами O и O1, AD и BC образующие', 'AB BC AC'],
       slice: ['A B C D O H', 'прямой цилиндр, сечение ABCD параллельно оси, AB хорда нижнего основания, O центр, H середина AB, OH перпендикулярно AB', 'OA OH BC'],
-      sphere: ['O H A B', 'шар или сфера, плоскость вне центра, O центр шара, H центр сечения, AB диаметр сечения, OH перпендикулярно сечению', 'OA OH AH'],
+      sphere: ['O O1 A B', 'шар или сфера, плоскость вне центра, O центр шара, O1 центр сечения, AB диаметр сечения, OO1 перпендикулярно сечению', 'OA OO1 O1A'],
       ball: ['O A B', 'шар или сфера без смещённого сечения, O центр, AB диаметр', 'OB'],
       tangent: ['O A P', 'касательная PA к сфере с центром O, точка касания A', 'OA AP OP'],
       frustum: ['A B C D O O1 H', 'прямой усечённый конус, осевая трапеция ABCD, AB больший диаметр, DC меньший, центры O и O1, CH перпендикулярно AB', 'OB O1C CH BC'],
@@ -2248,14 +2248,16 @@
 DRAW: одна служебная строка для восстановления чертежа по правилам ниже.
 Решение: проверь вычисления, затем начни с искомого. В каждой основной формуле обязателен порядок: искомое = СТАНДАРТНАЯ ФОРМУЛА из учебника через R, r, h, l, d и т.д. = та же формула через отрезки с чертежа = числа = точный результат с единицами. Первое равенство обязательно даже при известных длинах. Длинную цепочку продолжи с новой строки со знака =. Для уже заданной площади начни с общей зависимости для искомой длины. Ниже кратко обоснуй только недостающие величины. Не повторяй главный расчёт, не перечисляй свойства дважды. При доказательстве начни с достаточного условия.
 Ответ: результат с единицами или доказанное утверждение.
-Стиль тетради. По одному переходу на строку. Без пересказа, нумерации шагов, вводных слов и списка центров. Не пиши "O и H — центры шара и сечения", "OA — это радиус шара", "рассмотрим", "следовательно". Давай короткую связь между причиной и выводом: "SO — высота ⇒ SO ⊥ OB", "В △SOB по т. Пифагора". Знак = только для равенства. Используй т.к., ⇒, ∠, ⊥, ∥, △. Обоснуй все существенные построения и переходы так, чтобы текст читался без картинки.
-Строго сохраняй все буквы и индексы из текста и рисунка, даже если они отличаются от шаблона. Выбирай новые буквы только для неподписанных точек: сначала A, B, C, D, E, затем при необходимости M. Для вершины конуса или пирамиды обычно S, для центра O, для основания перпендикуляра H. Не переименовывай данную вершину T в S или центр K в O. Если вводишь новую точку, задай её кратко, например "CH ⊥ AB, H на AB". Угол задавай тремя буквами с вершиной посередине.
-Привязывай символ к отрезку, например OA = R, AH = r(сеч.), SO = h, SB = l. У шара R — его радиус, r(сеч.) — радиус круга сечения. Для круглого сечения начинай с S(сеч.) = π·r(сеч.)², далее через = запиши квадрат радиуса через конкретный отрезок, подстановку и результат. В формулах используй те же обозначения, что в Дано и на чертеже.
-Для конуса рассмотри прямоугольный △SOB. Для усечённого конуса HB = OB - O1C. В цилиндре осевое сечение — прямоугольник со стороной, равной диаметру. В шаре OH ⊥ плоскости сечения ⇒ OH ⊥ AH. В правильной пирамиде различай боковое ребро SA и апофему SM, проекции OA и OM. Не считай произвольную пирамиду правильной. Угол прямой с плоскостью измеряй между прямой и её проекцией, двугранный угол обоснуй двумя перпендикулярами к ребру. Обоснуй прямой угол до применения теоремы Пифагора.
+Стиль тетради. По одному переходу на строку. Без пересказа, нумерации шагов, вводных слов и списка центров. Не пиши "OA — это радиус шара", "рассмотрим", "следовательно". Давай короткую связь между причиной и выводом: "SO — высота ⇒ SO ⊥ OB", "В △SOB по т. Пифагора". Знак = только для равенства. Используй т.к., ⇒, ∠, ⊥, ∥, △. Обоснуй все существенные построения и переходы так, чтобы текст читался без картинки.
+Строго сохраняй все буквы и индексы из текста и рисунка, даже если они отличаются от шаблона. Не переименовывай данную вершину T в S или центр K в O. Для неподписанных точек используй следующие правила на обоих чертежах, в Дано и во всех формулах.
+Центры обозначай латинскими O и O1. У шара O — центр шара, O1 — центр смещённого сечения, OA = R, O1A = r(сеч.), AB — диаметр сечения. У цилиндра и усечённого конуса O и O1 — центры оснований. H вводи только для основания перпендикуляра вне центра, например CH ⊥ AB, H на AB.
+Прямой конус: S — вершина, O — центр основания, SO = h, AB = d — диаметр основания, OA = OB = R, SA = SB = l. Осевое сечение △SAB, для расчёта используй прямоугольный △SOB. У пирамиды вершина S. Для остальных точек выбирай A, B, C, D, E, затем M. Угол задавай тремя буквами с вершиной посередине.
+Для круглого сечения начинай с S(сеч.) = π·r(сеч.)², далее через = запиши квадрат радиуса через конкретный отрезок, подстановку и результат.
+Для усечённого конуса HB = OB - O1C. В цилиндре осевое сечение — прямоугольник со стороной, равной диаметру. В шаре OO1 ⊥ плоскости сечения ⇒ OO1 ⊥ O1A. В правильной пирамиде различай боковое ребро SA и апофему SM, проекции OA и OM. Не считай произвольную пирамиду правильной. Угол прямой с плоскостью измеряй между прямой и её проекцией, двугранный угол обоснуй двумя перпендикулярами к ребру. Обоснуй прямой угол до применения теоремы Пифагора.
 Стандартная запись (выбери только нужное). R — радиус основания, r — меньший радиус, h — высота, l — образующая, d — диаметр. Не путай боковую и полную площади.
 Конус: S(бок.) = π·R·l, S(полн.) = π·R·l + π·R², V = π·R²·h/3.
 Цилиндр: S(бок.) = 2π·R·h = π·d·h, S(полн.) = 2π·R·h + 2π·R², V = π·R²·h. Когда дан диаметр, используй π·d·h, тогда искать R необязательно.
-Шар: S(сферы) = 4π·R², V = 4π·R³/3. Расстояние от центра до сечения OH = кр(R² - r(сеч.)²) = кр(OA² - AH²). Если известна S(сеч.), то AH = r(сеч.) = кр(S(сеч.)/π). Используй прямой угол в △OHA для обоснования первой строки, без повторного вычисления OH.
+Шар: S(сферы) = 4π·R², V = 4π·R³/3. Расстояние от центра до сечения OO1 = кр(R² - r(сеч.)²) = кр(OA² - O1A²). Если известна S(сеч.), то O1A = r(сеч.) = кр(S(сеч.)/π). Используй прямой угол в △OO1A для обоснования первой строки, без повторного вычисления OO1.
 Усечённый конус: S(бок.) = π·(R+r)·l, S(полн.) = π·(R+r)·l + π·R² + π·r², V = π·h·(R² + R·r + r²)/3.
 Пирамида: V = S(осн.)·h/3, для правильной S(бок.) = P(осн.)·l/2, где l — апофема.
 Перепроверь арифметику, размерность, допустимость длин, ответ на все вопросы. Сохраняй π, корни и дроби до конца, округляй только по условию. Не добавляй см, если единицы не заданы. Используй ², ³, π, °, ·, /, кр(...), кр3(...), 7/2, десятичную запятую. Векторы пиши MN→, k→(3; -1; 5), |MN→|, угол cos(k→, t→). У отрезков и точек стрелки нет. Короткие строки должны читаться и без рисунка.
@@ -2282,15 +2284,15 @@ SO² = SB² - OB² = 25 - 9 = 16
 Пример сечения шара:
 TASKS:1
 1.
-Дано: OA = R = 13 см, OH = 5 см.
+Дано: OA = R = 13 см, OO1 = 5 см.
 Найти: S(сеч.).
-DRAW: sphere O H A B | 13 5 12
+DRAW: sphere O O1 A B | 13 5 12
 Решение:
-S(сеч.) = π·r(сеч.)² = π·AH² = π·12² = 144π см².
-OH ⊥ плоскости сечения ⇒ OH ⊥ AH.
-В △OHA по т. Пифагора
-AH² = OA² - OH² = 169 - 25 = 144
-⇒ AH = r(сеч.) = 12 см.
+S(сеч.) = π·r(сеч.)² = π·O1A² = π·12² = 144π см².
+OO1 ⊥ плоскости сечения ⇒ OO1 ⊥ O1A.
+В △OO1A по т. Пифагора
+O1A² = OA² - OO1² = 169 - 25 = 144
+⇒ O1A = r(сеч.) = 12 см.
 Ответ: 144π см².
 Конец примера.
 Пример боковой поверхности цилиндра:
@@ -2347,6 +2349,15 @@ SB² = SO² + OB² = 144 + 25 = 169
       if (body !== original && /^[^=\n]{1,24}=/.test(body)) lines.splice(start,goal-start,'Дано: '+body)
     }
 
+    // В командах и уведомлениях индекс записан обычной цифрой.
+    function plainCenterIndex(text) {
+      return text.replace(/O_?[₁1](?!\d)/g, 'O1')
+    }
+
+    function phoneCenterIndex(text) {
+      return plainCenterIndex(text).replace(/O1(?!\d)/g, 'O₁')
+    }
+
     // Если пропущена общая формула, добавляем её только для точно
     // распознанного равенства с отрезками из команды этого задания.
     function addStandardFormula(line, raw) {
@@ -2372,8 +2383,10 @@ SB² = SO² + OB² = 144 + 25 = 169
         if (key === 'sполн' && o && term === '2π'+r+h+'+2π'+r+'²') standard = '2π·R·h + 2π·R²'
         if (key === 'v' && o && term === 'π'+r+'²'+h) standard = 'π·R²·h'
       } else if (spec.code === 'sphere') {
-        if (key === 'sсеч' && term === 'π'+c+b+'²') standard = 'π·r(сеч.)²'
-        if (lhs.trim() === a+b && term === 'кр('+a+c+'²-'+c+b+'²)') standard = 'кр(R² - r(сеч.)²)'
+        for (const radius of [b+c, c+b]) {
+          if (key === 'sсеч' && term === 'π'+radius+'²') standard = 'π·r(сеч.)²'
+          if (lhs.trim() === a+b && term === 'кр('+a+c+'²-'+radius+'²)') standard = 'кр(R² - r(сеч.)²)'
+        }
       }
       if (!standard) return line
       const prefix = lhs.trim() + ' = ' + standard
@@ -2381,15 +2394,15 @@ SB² = SO² + OB² = 144 + 25 = 169
     }
 
     function geometryText(body, raw = body) {
-      const lines = body.replace(/\*\*/g, '').replace(/=>/g, '⇒')
+      const lines = plainCenterIndex(body).replace(/\*\*/g, '').replace(/=>/g, '⇒')
         // Сокращаем только явные определения с сохранением букв из условия.
         .replace(/(^|[:,;][ \t]*)(?:R[ \t]*=[ \t]*)?([A-Z]\d?[A-Z]\d?)[ \t]*[-–—][ \t]*радиус шара(?=[.,;]|$)/gm, '$1$2 = R')
         .replace(/(^|[:,;][ \t]*)(?:r[ \t]*=[ \t]*)?([A-Z]\d?[A-Z]\d?)[ \t]*[-–—][ \t]*радиус сечения(?=[.,;]|$)/gm, '$1$2 = r(сеч.)')
         .replace(/(^|[ \t])так как(?=[ \t])/gim, '$1т.к.')
         .replace(/(^|[ \t])следовательно,?(?=[ \t])/gim, '$1⇒')
         .split('\n').map(s => s.trim()).filter(Boolean)
-      const centers = lines.findIndex(s => /^O и H\s*[-–—]\s*центры шара и сечения\.?$/i.test(s))
-      if (centers >= 0 && lines.some(s => /\bO[A-Z]\s*=\s*R\b/.test(s)) && lines.some(s => /[A-Z]H\s*=\s*r\(сеч\.\)/.test(s))) {
+      const centers = lines.findIndex(s => /^O и (?:O1|H)\s*[-–—]\s*центры шара и сечения\.?$/i.test(s))
+      if (centers >= 0 && lines.some(s => /\bO[A-Z]\s*=\s*R\b/.test(s)) && lines.some(s => /(?:[A-Z](?:H|O1)|(?:H|O1)[A-Z])\s*=\s*r\(сеч\.\)/.test(s))) {
         lines.splice(centers,1)
       }
       const goal = lines.findIndex(s => /^(?:Найти|Доказать)\s*[:.]/i.test(s))
@@ -2508,6 +2521,7 @@ SB² = SO² + OB² = 144 + 25 = 169
         if (sizes[i]) content += `<text x="${x}" y="${y}" fill="${blue}" font-family="Arial,sans-serif" font-size="14" font-style="normal" stroke="white" stroke-width="4" paint-order="stroke">${sizes[i]}</text>`
       }
       function panel(title, height = 224) {
+        title = phoneCenterIndex(title)
         result += `<details class="geo-sketch" open><summary>${title}</summary><svg viewBox="0 0 320 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${title}" fill="${ink}" stroke-linejoin="round" stroke-linecap="round" font-family="Georgia,serif" font-size="18" font-style="italic" text-anchor="middle">${content}</svg></details>`
         content = ''
       }
@@ -2630,13 +2644,13 @@ SB² = SO² + OB² = 144 + 25 = 169
         if (code === 'sphere') {
           const ratio=Math.max(0.45,Math.min(3,legRatio(sizes,2,1,0,1.59)))
           const dist=94/Math.hypot(1,ratio), radius=ratio*dist, y=112-dist
-          const H=[160,y], A=[160-radius,y], B=[160+radius,y]
+          const O1=[160,y], A=[160-radius,y], B=[160+radius,y]
           const depth=Math.min(16,radius*0.2,(y-18)*0.63)
-          ring(...H,radius,depth)
-          line(A,B,blue,true); line(O,H,blue,true); line(O,A,blue,true)
+          ring(...O1,radius,depth)
+          line(A,B,blue,true); line(O,O1,blue,true); line(O,A,blue,true)
           const mark=Math.min(9,depth*0.68)
-          right(H,-mark,mark)
-          dot(O,0,9,16); dot(H,1,15,depth+15); dot(A,2,-14,-2); dot(B,3,14,-2)
+          right(O1,-mark,mark)
+          dot(O,0,9,16); dot(O1,1,16,depth+16); dot(A,2,-14,-2); dot(B,3,14,-2)
           panel('Сечение шара')
           triangle(0,1,2,[1,2,0],'Радиус сечения ·')
         } else {
@@ -2676,7 +2690,7 @@ SB² = SO² + OB² = 144 + 25 = 169
     // Если пропущена команда, рисунок возможен только при совпадении
     // стандартных обозначений в самом решении и однозначном типе тела.
     function standardDrawing(text) {
-      const body = text.replace(/₁/g, '1')
+      const body = plainCenterIndex(text).replace(/₁/g, '1')
       const has = (...parts) => parts.every(part => body.includes(part))
       const cone = /конус/i.test(body), cylinder = /цилиндр/i.test(body)
       const sphere = /шар|сфер/i.test(body), pyramid = /пирамид/i.test(body)
@@ -2684,7 +2698,10 @@ SB² = SO² + OB² = 144 + 25 = 169
       if (cone && /усеч/i.test(body)) return has('ABCD','O1','CH','OB') ? 'frustum' : null
       if (cone && has('SAB','SO') && (has('OA') || has('OB'))) return 'cone'
       if (cylinder && /осев/i.test(body) && has('ABCD','O1','AB') && /(^|[^A-Z0-9])O(?!1)/.test(body)) return 'cylinder'
-      if (sphere && has('OH','AH','OA','AB') && /сечени/i.test(body)) return 'sphere'
+      if (sphere && has('OA','AB') && /сечени/i.test(body)) {
+        if (has('OO1') && (has('O1A') || has('AO1'))) return 'sphere'
+        if (has('OH','AH')) return 'sphere O H A B'
+      }
       if (sphere && has('OA','PA','OP') && /касательн/i.test(body)) return 'tangent'
       if (pyramid && /правильн/i.test(body) && has('SABC','SO')) {
         const n = has('SABCD') ? '' : /треугольн/i.test(body) ? '3' : null
@@ -2710,7 +2727,7 @@ SB² = SO² + OB² = 144 + 25 = 169
       }
       const blocks = []
       let placed = false
-      for (const line of text.split('\n')) {
+      for (const line of phoneCenterIndex(text).split('\n')) {
         const m = /^(Дано|Найти|Доказать|Решение|Доказательство|Ответ)\s*[:.]\s*(.*)$/i.exec(line.trim())
         if (!placed && m && /^(Решение|Доказательство)$/i.test(m[1])) {
           blocks.push(...diagrams)
@@ -4061,27 +4078,28 @@ t < -9 или t = 3 или t > 9
       if (lastAnswer) notifyAnswer(lastAnswer)
     }
 
-    // Доступ проверяем в настройках. Не держим камеру включённой между съёмками.
+    // В веб-приложении iOS новый getUserMedia может снова запросить разрешение.
+    const iosCamera = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     const cameraConstraints = {
       audio: false,
       video: {
-        facingMode: /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-          ? { exact: 'environment' } : { ideal: 'environment' },
+        facingMode: iosCamera ? { exact: 'environment' } : { ideal: 'environment' },
         width: { ideal: 2400 }, height: { ideal: 1800 }
       }
     }
     let cameraAllowed = false
-    let checkingCamera = false
+    let checkingCamera = null
+    let pausedCamera = null
     let quickCamera = null
     let seriesId = 0
 
     function cameraAccessState(allowed, message = '') {
       cameraAllowed = allowed
       const btn = document.getElementById('cameraAccess')
-      btn.disabled = checkingCamera || allowed
+      btn.disabled = !!checkingCamera || (allowed && !iosCamera)
       btn.dataset.state = allowed ? 'on' : 'off'
-      btn.textContent = checkingCamera ? '…' : allowed ? 'Разрешено' : 'Разрешить'
+      btn.textContent = checkingCamera ? '…' : !allowed ? 'Разрешить' : iosCamera ? 'Отключить' : 'Разрешено'
       setText('cameraError', message)
     }
 
@@ -4092,17 +4110,52 @@ t < -9 или t = 3 или t > 9
       return 'Камера недоступна. Повторите попытку или выберите фото из галереи.'
     }
 
+    function releaseCamera(stream) {
+      if (!stream) return
+      if (pausedCamera === stream) pausedCamera = null
+      for (const track of stream.getTracks()) {
+        track.onended = null
+        track.onunmute = null
+        track.stop()
+      }
+    }
+
+    // Между снимками видеодорожка отключена, видео отсоединено от экрана.
+    function pauseCamera(stream) {
+      if (!stream) return
+      const track = stream.getVideoTracks()[0]
+      if (!iosCamera || document.visibilityState === 'hidden' || track?.readyState !== 'live') {
+        releaseCamera(stream)
+        return
+      }
+      track.onunmute = null
+      track.enabled = false
+      track.onended = () => {
+        if (pausedCamera === stream) releaseCamera(stream)
+      }
+      pausedCamera = stream
+    }
+
     async function requestCameraAccess() {
-      if (checkingCamera || cameraAllowed) return
-      checkingCamera = true
+      if (checkingCamera || document.visibilityState === 'hidden') return
+      if (cameraAllowed) {
+        if (iosCamera) {
+          stopHiddenCamera()
+          cameraAccessState(false)
+        }
+        return
+      }
+      const request = checkingCamera = {}
       cameraAccessState(false)
       let error
       try {
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable')
         const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints)
-        stream.getTracks().forEach(track => track.stop())
+        if (checkingCamera !== request) { releaseCamera(stream); return }
+        pauseCamera(stream)
       } catch (e) { error = cameraProblem(e) }
-      checkingCamera = false
+      if (checkingCamera !== request) return
+      checkingCamera = null
       cameraAccessState(!error, error)
     }
 
@@ -4135,32 +4188,38 @@ t < -9 или t = 3 или t > 9
         const permission = await navigator.permissions.query({ name: 'camera' })
         if (!checkingCamera && permission.state === 'granted') cameraAccessState(true)
         permission.onchange = () => {
-          if (checkingCamera) return
           if (permission.state === 'denied') stopHiddenCamera()
+          else if (checkingCamera || pausedCamera || quickCamera) return
           cameraAccessState(permission.state === 'granted')
         }
       } catch {}
     }
 
     function stopHiddenCamera() {
-      if (quickCamera) cancelShooting()
+      if (checkingCamera) {
+        checkingCamera = null
+        cameraAccessState(false)
+      }
+      if (quickCamera) cancelShooting(false)
+      releaseCamera(pausedCamera)
     }
 
-    function cancelShooting() {
+    function cancelShooting(keepStream = true) {
       seriesId++
       const session = quickCamera
       if (!session) return
       quickCamera = null
       clearTimeout(session.timer)
-      session.stream?.getTracks().forEach(track => track.stop())
       document.getElementById('cameraPreview').srcObject = null
+      if (keepStream) pauseCamera(session.stream)
+      else releaseCamera(session.stream)
       document.getElementById('shutter').disabled = true
       document.getElementById('cameraView').close()
       document.documentElement.classList.remove('camera-open')
     }
 
     function cameraSettings(message = '') {
-      cancelShooting()
+      stopHiddenCamera()
       cameraAccessState(false, message)
       document.getElementById('settingsModal').classList.add('open')
       document.getElementById('cameraAccess').focus()
@@ -4178,7 +4237,7 @@ t < -9 или t = 3 или t > 9
     }
 
     async function startShooting(n) {
-      if (quickCamera || checkingCamera) return
+      if (quickCamera || checkingCamera || document.visibilityState === 'hidden') return
       if (!cameraAllowed) { cameraSettings(); return }
       const view = document.getElementById('cameraView')
       const preview = document.getElementById('cameraPreview')
@@ -4187,20 +4246,34 @@ t < -9 или t = 3 или t > 9
       try {
         view.showModal()
         document.documentElement.classList.add('camera-open')
-        const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints)
+        let stream = pausedCamera
+        pausedCamera = null
+        if (stream?.getVideoTracks()[0]?.readyState !== 'live') {
+          releaseCamera(stream)
+          stream = await navigator.mediaDevices.getUserMedia(cameraConstraints)
+        }
         if (quickCamera !== session) {
-          stream.getTracks().forEach(track => track.stop())
+          releaseCamera(stream)
           return
         }
         session.stream = stream
-        stream.getVideoTracks()[0].onended = () => cameraFailed(session)
+        const track = stream.getVideoTracks()[0]
+        track.onended = () => cameraFailed(session)
+        track.enabled = true
         session.timer = setTimeout(() => cameraFailed(session), 8000)
         preview.muted = true
         preview.srcObject = stream
         await preview.play()
         if (quickCamera !== session) return
-        clearTimeout(session.timer)
-        readyShutter(session)
+        // После паузы Safari может начать воспроизведение до возобновления видеодорожки.
+        const resume = () => {
+          if (quickCamera !== session) return
+          track.onunmute = null
+          clearTimeout(session.timer)
+          readyShutter(session)
+        }
+        if (track.muted) track.onunmute = resume
+        else resume()
       } catch (error) { cameraFailed(session, error) }
     }
 
@@ -4229,7 +4302,7 @@ t < -9 или t = 3 или t > 9
       try {
         const preview = document.getElementById('cameraPreview')
         const track = session.stream.getVideoTracks()[0]
-        if (track.muted || track.readyState !== 'live' || preview.readyState < 2 ||
+        if (!track.enabled || track.muted || track.readyState !== 'live' || preview.readyState < 2 ||
             !preview.videoWidth || !preview.videoHeight) throw new Error('No frame')
         const blob = await cameraFrame(preview)
         if (quickCamera !== session) return
