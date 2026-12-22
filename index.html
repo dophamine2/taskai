@@ -459,7 +459,7 @@
     <button class="icon-btn" onclick="openSettingsForTab()" aria-label="Настройки">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
-    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v99</span></a>
+    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v100</span></a>
     <button id="modelBtn" class="pill" data-state="astra" title="GPT-6.3 Astra" onclick="toggleModel()">Astra</button>
   </header>
 
@@ -2241,7 +2241,8 @@
     }
 
     const GEOMETRY_PROMPT = `Решай геометрию по фото. Проверь условие, обозначения, единицы и каждый расчёт. Не определяй длины, равенства и углы на глаз. Если данных недостаточно, кратко укажи, что нужно уточнить.
-Первая строка TASKS:N, где N — число самостоятельных задач без учёта подпунктов. Одна задача со всеми подпунктами — один номер и один блок. Пиши номер один раз на отдельной строке, например 3. Не разбивай его на 3а. и 3б. Между задачами одна пустая строка, внутри пустых строк нет. Без вступления, Markdown и LaTeX.
+Первая строка TASKS:N, где N — число самостоятельных задач без учёта подпунктов. Одна задача со всеми подпунктами — один номер и один блок. Пиши номер с точкой один раз на отдельной строке, например «3.». Не разбивай его на 3а. и 3б. Между задачами одна пустая строка, внутри пустых строк нет. Без вступления, Markdown и LaTeX.
+Сначала выдели на фото все самостоятельные условия. Разные номера или отдельные условия со своими данными — разные задачи, даже если вопросы одинаковые. Если номеров нет, нумеруй по порядку. Подпункты объединяй только при общем условии одного номера. Для каждой задачи отдельно выведи «Дано», «Найти» или «Доказать», свой DRAW, решение и ответ. Не переноси числа, буквы и чертёж из соседнего номера. Проверь, что число блоков совпадает с N.
 Буквы подпунктов используй только если они прямо напечатаны или написаны в условии на фото. Несколько искомых сами по себе не образуют подпункты. При отсутствии букв не добавляй а), б), a), b) или нумерацию ни в один раздел.
 Если в условии явно есть подпункты, сохрани их исходные буквы в «Найти», решении и ответе. Сделай одно общее «Дано» без меток подпунктов и повторов, один общий чертёж и один «Ответ». Общие вычисления выполни один раз.
 Всегда выбирай самый понятный школьный геометрический способ. Сначала определи, какая фигура на чертеже связывает искомое с данными. Для тела вращения проверь, можно ли свести задачу к плоскому сечению или прямоугольному треугольнику. Используй свойства фигур, теорему Пифагора, подобие и стандартные формулы. Кратко указывай, из какого свойства или теоремы следует каждый нетривиальный переход.
@@ -3731,20 +3732,24 @@ t < -9 или t = 3 или t > 9
     // Модель пишет её и как TASKS:[6] — буквально по шаблону из промпта, — и с пробелом.
     const stripTasksMarker = (t) => String(t).replace(/^\s*TASKS:\s*\[?\s*\d+\s*\]?\s*/i, '').trim()
 
-    function splitTasks(text) {
-      const countMatch = text.match(/TASKS:\s*\[?\s*(\d+)\s*\]?/i)
+    function cleanTaskText(text) {
       // Модель, несмотря на запрет, иногда оформляет номера markdown-разметкой:
       // «**1.**», «* 1)», «### 1.». Тогда строка перестаёт начинаться с цифры,
       // разбивка по номерам не срабатывает, и весь разбор приезжает одной карточкой.
       // Поэтому разметку снимаем до разбора. Минус в начале строки не трогаем — это
       // может быть знак отрицательного ответа.
-      const clean = text
+      return text
         .replace(/TASKS:\s*\[?\s*\d+\s*\]?/i, '')
-        .replace(/\r\n/g, '\n')
+        .replace(/\r\n?/g, '\n')
         .replace(/\*\*|__/g, '')
         .replace(/^[ \t]*[*#>]+[ \t]*/gm, '')
         .trim()
-      if (currentSubject === 'geometry') return geometryTasks(clean, false, Number(countMatch?.[1]) === 1)
+    }
+
+    function splitTasks(text) {
+      if (currentSubject === 'geometry') return geometryTasks(text)
+      const countMatch = text.match(/TASKS:\s*\[?\s*(\d+)\s*\]?/i)
+      const clean = cleanTaskText(text)
       const parts = clean.split(/\n[ \t]*\n+/).map(p => p.trim()).filter(Boolean)
       // Номер в начале строки: «3.», «3)», «3 », у пунктов — «3а.», «3б)». Буква допускается
       // только перед точкой или скобкой, иначе строка решения «3x = 21» резалась бы как задача.
@@ -3767,35 +3772,83 @@ t < -9 или t = 3 или t > 9
       return tasks.flatMap(splitSubItems)
     }
 
-    // В геометрии подпункты принадлежат одному номеру. При потоковом выводе
-    // ждём начала другого номера, чтобы не отправить на часы только первый пункт.
-    function geometryTasks(clean, streaming, single = false) {
-      const headers = [...clean.matchAll(/^[ \t]*(\d{1,2})[ \t]*(?:([а-еa-e])[ \t]*[.)]|\(([а-еa-e])\)[.)]?|[.)])(?=\s|$)/gmi)]
-        .filter(m => !m.index || /\n[ \t]*\n$/.test(clean.slice(0,m.index)) ||
-          /^\s*Дано\s*[:.]/i.test(clean.slice(m.index+m[0].length)))
-      if (!headers.length || headers[0].index !== 0) return streaming || !clean ? [] : [clean]
-      const groups = []
-      for (const header of headers) {
-        const number = header[1]
-        if (single && number !== headers[0][1]) continue
-        if (groups.at(-1)?.number !== number) groups.push({number, parts:[]})
-        groups.at(-1).parts.push(header)
-      }
-      const tasks = []
-      for (let i=0; i<groups.length-(streaming?1:0); i++) {
-        const {number,parts} = groups[i]
-        const end = groups[i+1]?.parts[0].index ?? clean.length
-        if (parts.length===1 && !parts[0][2] && !parts[0][3]) {
-          tasks.push(clean.slice(parts[0].index,end).trim())
-          continue
+    // У одного тела могут быть разные вспомогательные чертежи.
+    const SOLID_FAMILY = {
+      cylinder:'cylinder', slice:'cylinder', cone:'cone', frustum:'cone',
+      sphere:'sphere', ball:'sphere', tangent:'sphere',
+      pyramid:'pyramid', pyramid3:'pyramid', edge:'pyramid', edge3:'pyramid'
+    }
+
+    // У модели бывает неверный TASKS:1. Границы определяем по самим условиям
+    // до разбора DRAW, одинаково для потока на часы и готовых карточек.
+    function geometryTasks(text, streaming = false) {
+      const clean = cleanTaskText(String(text).replace(/FIGURE_JSON:[\s\S]*$/i,''))
+      if (!clean) return []
+      const lines = clean.split('\n').map(line => line.trim()).filter(Boolean)
+      const header = /^(?:(?:Задача|Задание)\s*)?(?:№\s*)?(\d{1,2})(?:\s*(?:\(([а-еa-e])\)|([а-еa-e])))?\s*[.):]?\s*$/i
+      const section = /(?:Дано|Найти|Доказать|Решение|Доказательство|Ответ)\s*[:.]/i
+      const blocks = []
+      let block
+      for (let i=0; i<lines.length; i++) {
+        let line = lines[i]
+        // «№ 2. Дано:», «2» отдельной строкой и «3(б)». Числа и шаги
+        // внутри решения сами по себе не заканчивают текущую задачу.
+        const pos = line.search(section)
+        const next = pos > 0 ? line.slice(pos) : lines[i+1]
+        // Если ответ перенесён под «Ответ:», его число принадлежит этой задаче.
+        const answerValue = /^Ответ\s*[:.]\s*$/i.test(lines[i-1])
+        const startsTask = /^Дано\s*[:.]/i.test(next) ||
+          ((!block?.hasSection || block.answered) && next?.search(section) === 0)
+        const m = startsTask && !answerValue && header.exec(pos > 0 ? line.slice(0,pos) : line)
+        if (m) line = pos > 0 ? line.slice(pos) : lines[++i]
+        // Не создаём карточку из вводной фразы перед первым номером.
+        if (m && block && !block.number && !block.hasSection) blocks.pop()
+        if (!block || m || (/^Дано\s*[:.]/i.test(line) && block.solved)) {
+          block = {number:m?.[1], letter:(m?.[2] || m?.[3] || '').toLowerCase(), lines:[]}
+          blocks.push(block)
         }
-        const blocks = parts.map((m,k)=>({
-          letter: m[2] || m[3] || '',
-          body: clean.slice(m.index+m[0].length,parts[k+1]?.index ?? end).trim()
-        }))
-        tasks.push(joinGeometryParts(number,blocks))
+        block.lines.push(line)
+        if (line.search(section) === 0) block.hasSection = true
+        if (/^(?:Решение|Доказательство|Ответ)\s*[:.]/i.test(line)) block.solved = true
+        if (/^Ответ\s*[:.]/i.test(line)) block.answered = true
       }
-      return tasks
+      if (blocks.length === 1 && !block.number) {
+        if (streaming) return []
+        // Старый короткий формат «1. ...» без разделов и чертежей.
+        if (!block.hasSection && !/TASKS:\s*\[?\s*1\b/i.test(text)) {
+          const parts = clean.split(/\n\s*\n(?=\d{1,2}[.)]\s)/)
+          if (parts.every(p => TASK_NUMBER_RE.test(p))) return parts
+        }
+        return [clean]
+      }
+      const groups = []
+      const used = new Set()
+      for (const {number,letter,lines} of blocks) {
+        const prev = groups.at(-1)
+        const body = lines.join('\n')
+        // Независимые условия с разными телами иногда ошибочно названы 1а, 1б.
+        // Отдельный треугольник и второй вид того же тела не меняют номер.
+        const solid = letter && Array.from(body.matchAll(DRAW_LINE), m => {
+          const code = m[1].trim().split(/\s/)[0].toLowerCase()
+          return Object.hasOwn(SOLID_FAMILY,code) && SOLID_FAMILY[code]
+        }).find(Boolean)
+        const subpart = letter && prev?.source === number &&
+          prev.parts.every(p => p.letter && p.letter !== letter) &&
+          !(solid && prev.solid && solid !== prev.solid)
+        if (!subpart) {
+          let label = number || String(Number(prev?.label || 0)+1)
+          while (used.has(label)) label = String(Number(label)+1)
+          used.add(label)
+          groups.push({source:number, label, parts:[]})
+        }
+        const group = groups.at(-1)
+        group.solid ||= solid
+        group.parts.push({letter,body})
+      }
+      // Пока пишется последний номер, за ним ещё может прийти его подпункт.
+      if (streaming) groups.pop()
+      return groups.map(({label,parts}) => parts.length > 1
+        ? joinGeometryParts(label,parts) : label+'.\n'+parts[0].body)
     }
 
     // Поддерживаем старую запись «3а. Дано… 3б. Дано…», если модель вернула её снова.
@@ -4218,13 +4271,10 @@ t < -9 или t = 3 или t > 9
     // без метки TASKS там включается разбивка по номерам строк, и строки решения вроде
     // «17 · 24 = 408» становились отдельными заданиями. Чистка — та же, что в splitTasks.
     function readyTasks(text) {
+      if (currentSubject === 'geometry') return geometryTasks(text,true)
       // У одной задачи нумерованные шаги решения не начинают новую отправку.
       if (/^\s*TASKS:\s*\[?\s*1\b/i.test(text)) return []
       const body = String(text).replace(/FIGURE_JSON:[\s\S]*$/, '')
-      if (currentSubject === 'geometry') {
-        const clean = stripTasksMarker(body).replace(/\r\n/g,'\n').replace(/\*\*|__/g,'').replace(/^[ \t]*[*#>]+[ \t]*/gm,'')
-        return geometryTasks(clean,true)
-      }
       const tasks = []
       let from = 0
       for (const m of body.matchAll(NEXT_TASK_START)) {
