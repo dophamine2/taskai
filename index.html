@@ -229,7 +229,7 @@
     .geo-answer { margin-top: 12px; padding: 9px 12px; background: var(--mint-soft); border-radius: 5px; }
     .geo-sketch { background: white; margin: 10px 0; border-radius: 5px; white-space: normal; }
     .geo-sketch summary { font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 11px 12px; cursor: pointer; }
-    .geo-sketch summary::marker { color: #086CC0; }
+    .geo-sketch summary::marker { color: #52738e; }
     .geo-sketch svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
     .result-cost { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: right; }
     .result-cost:empty { display: none; }
@@ -459,7 +459,7 @@
     <button class="icon-btn" onclick="openSettingsForTab()" aria-label="Настройки">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
-    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v91</span></a>
+    <a class="brand" href="./"><span class="logo">Tutor</span><span class="version">v96</span></a>
     <button id="modelBtn" class="pill" data-state="astra" title="GPT-6.3 Astra" onclick="toggleModel()">Astra</button>
   </header>
 
@@ -2246,91 +2246,42 @@
 Не составляй системы уравнений. Избегай громоздких преобразований и введения координат или векторов, если задача решается проще. Выражай длины сразу через отрезки с чертежа. Например, если в прямом конусе известны SB и OB, то в прямоугольном △SOB по т. Пифагора SO = кр(SB² - OB²). Вводить x для SO здесь не нужно.
 Вводи x только тогда, когда без неизвестной не обойтись. Тогда обозначь одну величину, например «Пусть AB = x, x > 0», вырази через неё остальные нужные величины и составь одно уравнение. Кратко обоснуй его по чертежу, отбрось недопустимые корни и вернись к искомому. Если достаточно прямой подстановки в формулу, решай без x.
 Порядок после номера строго такой:
-Дано: сразу укажи равенства, исходные числа и единицы из условия. Пример: AB = d = 10 см, AC = 26 см. Не добавляй слова «шар», «цилиндр», «прямой конус», описание сечения или список точек. Нужное свойство используй по месту в решении. В доказательстве сохрани существенные условия, например AB ∥ CD. Не записывай вычисленные величины как данные.
+Дано: сразу укажи равенства, исходные числа и единицы из условия. Не добавляй слова «шар», «цилиндр», «прямой конус», описание сечения или список точек. Нужное свойство используй по месту в решении. В доказательстве сохрани существенные условия, например AB ∥ CD. Не записывай вычисленные величины как данные.
 Найти: только искомое, например S(сеч.), V конуса или ∠SBO. Для доказательства пиши "Доказать:" и требуемое утверждение.
 DRAW: одна служебная строка для восстановления чертежа по правилам ниже.
 Решение: проверь вычисления, затем начни с искомого. В каждой основной формуле обязателен порядок: искомое = СТАНДАРТНАЯ ФОРМУЛА из учебника через R, r, h, l, d и т.д. = та же формула через отрезки с чертежа = числа = точный результат без единиц. Первое равенство обязательно даже при известных длинах. Длинную цепочку продолжи с новой строки со знака =. Для уже заданной площади начни с общей зависимости для искомой длины. Ниже кратко обоснуй только недостающие величины. Не повторяй главный расчёт, не перечисляй свойства дважды. При доказательстве начни с достаточного условия.
 Ответ: только результат без единиц или доказанное утверждение.
-Единицы длины, площади и объёма пиши только в «Дано». Если нужен перевод, выполни его там же, например AB = 2 м = 200 см. В «Найти», вычислениях и ответе опускай единицы. Проверь, что численный результат выражен в требуемых единицах. Сохраняй степени в формулах и знак ° у углов.
+Единицы длины, площади и объёма пиши только в «Дано». Если нужен перевод, выполни его там же. В «Найти», вычислениях и ответе опускай единицы. Проверь, что численный результат выражен в требуемых единицах. Сохраняй степени в формулах и знак ° у углов.
 Стиль тетради. По одному переходу на строку. Без пересказа, нумерации шагов, вводных слов и списка центров. Не пиши "OA — это радиус шара", "рассмотрим", "следовательно". Давай короткую связь между причиной и выводом: "SO — высота ⇒ SO ⊥ OB", "В △SOB по т. Пифагора". Знак = только для равенства. Используй т.к., ⇒, ∠, ⊥, ∥, △. Обоснуй все существенные построения и переходы так, чтобы текст читался без картинки.
 Строго сохраняй все буквы и индексы из текста и рисунка, даже если они отличаются от шаблона. Не переименовывай данную вершину T в S или центр K в O. Для неподписанных точек используй следующие правила на обоих чертежах, в Дано и во всех формулах.
 Центры обозначай латинскими O и O1. У шара O — центр шара, O1 — центр смещённого сечения, OA = R, O1A = r(сеч.), AB — диаметр сечения. У цилиндра и усечённого конуса O и O1 — центры оснований. H вводи только для основания перпендикуляра вне центра, например CH ⊥ AB, H на AB.
 Прямой конус: S — вершина, O — центр основания, SO = h, AB = d — диаметр основания, OA = OB = R, SA = SB = l. Осевое сечение △SAB, для расчёта используй прямоугольный △SOB. У пирамиды вершина S. Для остальных точек выбирай A, B, C, D, E, затем M. Угол задавай тремя буквами с вершиной посередине.
 Для круглого сечения начинай с S(сеч.) = π·r(сеч.)², далее через = запиши квадрат радиуса через конкретный отрезок, подстановку и результат.
-Для усечённого конуса HB = OB - O1C. В цилиндре осевое сечение — прямоугольник со стороной, равной диаметру. В шаре OO1 ⊥ плоскости сечения ⇒ OO1 ⊥ O1A. В правильной пирамиде различай боковое ребро SA и апофему SM, проекции OA и OM. Не считай произвольную пирамиду правильной. Угол прямой с плоскостью измеряй между прямой и её проекцией, двугранный угол обоснуй двумя перпендикулярами к ребру. Обоснуй прямой угол до применения теоремы Пифагора.
+Для усечённого конуса HB = OB - O1C. В цилиндре осевое сечение — прямоугольник со стороной, равной диаметру. В шаре OO1 ⊥ плоскости сечения ⇒ OO1 ⊥ O1A. В правильной пирамиде различай боковое ребро SA и апофему SM, проекции OA и OM. Не считай произвольную пирамиду правильной. Двугранный угол обоснуй двумя перпендикулярами к ребру. Обоснуй прямой угол до применения теоремы Пифагора.
 Стандартная запись (выбери только нужное). R — радиус основания, r — меньший радиус, h — высота, l — образующая, d — диаметр. Не путай боковую и полную площади.
-Длину окружности обозначай заглавной латинской буквой C в Дано, Найти и Решении. Через радиус C = 2π·R, через диаметр C = π·d. Для окружности сечения C(сеч.) = 2π·r(сеч.) = 2π·O1A. Пример для основания конуса при OB = R = 5: C = 2π·R = 2π·OB = 2π·5 = 10π. Сохраняй буквы точек на чертеже, в том числе вершину C.
+Длину окружности обозначай заглавной латинской буквой C в Дано, Найти и Решении. Через радиус C = 2π·R, через диаметр C = π·d. Для окружности сечения C(сеч.) = 2π·r(сеч.) = 2π·O1A. Для основания конуса C = 2π·R = 2π·OB. Сохраняй буквы точек на чертеже, в том числе вершину C.
 Конус: S(бок.) = π·R·l, S(полн.) = π·R·l + π·R², V = π·R²·h/3.
 Цилиндр: S(бок.) = 2π·R·h = π·d·h, S(полн.) = 2π·R·h + 2π·R², V = π·R²·h. Когда дан диаметр, используй π·d·h, тогда искать R необязательно.
 Шар: S(сферы) = 4π·R², V = 4π·R³/3. Расстояние от центра до сечения OO1 = кр(R² - r(сеч.)²) = кр(OA² - O1A²). Если известна S(сеч.), то O1A = r(сеч.) = кр(S(сеч.)/π). Используй прямой угол в △OO1A для обоснования первой строки, без повторного вычисления OO1.
 Усечённый конус: S(бок.) = π·(R+r)·l, S(полн.) = π·(R+r)·l + π·R² + π·r², V = π·h·(R² + R·r + r²)/3.
 Пирамида: V = S(осн.)·h/3, для правильной S(бок.) = P(осн.)·l/2, где l — апофема.
-Перепроверь арифметику, размерность, допустимость длин, ответ на все вопросы. Сохраняй π, корни и дроби до конца, округляй только по условию. Не добавляй см, если единицы не заданы. Используй ², ³, π, °, ·, /, кр(...), кр3(...), 7/2, десятичную запятую. Векторы пиши MN→, k→(3; -1; 5), |MN→|, угол cos(k→, t→). У отрезков и точек стрелки нет. Короткие строки должны читаться и без рисунка.
+Перепроверь арифметику, размерность, допустимость длин, ответ на все вопросы. Сохраняй π, корни и дроби до конца, округляй только по условию. Не добавляй см, если единицы не заданы. Используй ², ³, π, °, ·, /, кр(...), кр3(...), десятичную запятую. Векторы пиши MN→, k→(x; y; z), |MN→|, угол cos(k→, t→). У отрезков и точек стрелки нет. Короткие строки должны читаться и без рисунка.
 Если в условии уже есть рисунок, восстанови его чистым векторным чертежом. Сохрани точки, их порядок и взаимное расположение, подписи, видимые и скрытые линии, отметки прямых углов. Не вставляй фотографию, ссылки, SVG или JSON. При плохом качестве сверь подписи с текстом. Если существенная деталь неразборчива, не угадывай её. В этом случае поставь DRAW: unclear и кратко укажи, что уточнить.
-При наличии или отсутствии рисунка выбери подходящий шаблон и поставь команду после Найти или Доказать, перед Решением. Формат DRAW: код точки | длины. Замени буквы по ролям на буквы конкретной задачи. Например, если на исходном конусе вершина T, центр K, M слева, N справа, TK = 12 и TN = 15, команда DRAW: cone T K M N | ? 12 15. Тогда пиши в решении KN, TK, TN и △TKN. Не копируй эти имена для других задач.
-Используй A1 для нижнего индекса. Для пропорций рисунка после | укажи длины в одних единицах в заданном порядке. Включай и вычисленные точные положительные числа, даже если длина не дана напрямую. Если точного числа нет, ставь ?. У цилиндра передавай диаметр, высоту и диагональ именно в этом порядке. Если точки центров не нужны, передай только четыре вершины осевого прямоугольника. В Дано по-прежнему только сведения из условия. Шаблоны и порядок длин в стандартных обозначениях:
+При наличии или отсутствии рисунка выбери подходящий шаблон и поставь команду после Найти или Доказать, перед Решением. Формат DRAW: код точки | длины. Замени буквы по ролям на буквы конкретной задачи. Если на исходном конусе вершина T, центр K, M слева, N справа, порядок точек DRAW: cone T K M N, длины в порядке KN, TK, TN. Тогда в решении используй △TKN. Не копируй эти имена для других задач.
+Каждое задание независимо. Перед выдачей сверь каждую длину и величину угла с условием или точным расчётом именно этого задания. Никогда не переноси числа с соседних задач, из примеров, шаблона или координат рисунка.
+Отмечай угол дугой и градусами на чертеже только тогда, когда его величина прямо дана в условии или подписана на исходном рисунке. Запиши такой угол в «Дано» в виде ∠XYZ = значение со знаком °. Искомые, вспомогательные и вычисленные углы оставляй в тексте соответствующих разделов, не переноси их в «Дано» и на чертёж. Не измеряй углы по фото.
+Для угла прямой с плоскостью построй перпендикуляр к плоскости и проекцию прямой. В решении явно запиши угол тремя буквами. Не путай этот угол с углом между двумя плоскостями.
+В шаре при центре сечения M и A на окружности: OM ⊥ плоскости сечения ⇒ AM — проекция OA. Угол OA с плоскостью равен ∠OAM, cos ∠OAM = AM/OA, sin ∠OAM = OM/OA. Если центр сечения не подписан, вместо M используй O1. Для sphere третьей точкой ставь конец рассматриваемого радиуса A. В конусе угол SB с основанием равен ∠SBO, а с осью — ∠OSB. Не путай их с полным углом при вершине осевого сечения ∠ASB. Для угла диагонали AC цилиндра с основанием используй ∠CAB.
+Используй A1 для нижнего индекса. Для подписей сторон на вспомогательном рисунке после | передай все известные и вычисленные точные длины в одних единицах в заданном порядке. Пиши только положительные числа без букв и единиц. Неизвестную или неточную длину обозначь ?, не оценивай её по рисунку. Для right A B C порядок длин AB, BC, AC. У цилиндра передавай диаметр, высоту и диагональ именно в этом порядке. Если точки центров не нужны, передай только четыре вершины осевого прямоугольника. В Дано по-прежнему только сведения из условия. Шаблоны и порядок длин в стандартных обозначениях:
 ${Object.entries(GEO_TEMPLATES).map(([code, [points, description, lengths]]) => code + ' ' + points + ' | ' + lengths + ' — ' + description).join('\n')}
-Если рисунок не укладывается в шаблон, используй команду DRAW: sketch точки | сплошные отрезки | пунктирные отрезки | эллипсы | прямые углы. Укажи только видимые на исходном чертеже элементы. Поле 320 на 220, x вправо, y вниз, оставляй поля по 25. Пример синтаксиса: DRAW: sketch A:40,180 B:270,180 C:160,30 H:160,180 | A-B B-C C-A | C-H | - | C-H-B. Эллипс O:90,20 задаёт центр и два радиуса, для окружности они равны. Знак - означает пустой раздел. Между элементами пробел. Не выдавай координаты вне команды. Если точная схема невозможна, не подменяй её похожей. Для дополнительного прямоугольного треугольника, если он ещё не показан, можно добавить DRAW: right с вершиной прямого угла на втором месте.
-Пример оформления, числа не переноси в другие задачи:
-TASKS:1
-1.
-Дано: OB = R = 3 см, SB = l = 5 см.
-Найти: V конуса.
-DRAW: cone S O A B | 3 4 5
-Решение:
+Если рисунок не укладывается в шаблон, используй команду DRAW: sketch точки | сплошные отрезки | пунктирные отрезки | эллипсы | прямые углы. Укажи только видимые на исходном чертеже элементы. Поле 320 на 220, x вправо, y вниз, оставляй поля по 25. Координаты точки задавай в формате A:x,y, отрезок A-B, прямой угол A-B-C с вершиной B. Эллипс O:rx,ry задаёт центр и два радиуса, для окружности они равны. Знак - означает пустой раздел. Между элементами пробел. Не выдавай координаты вне команды. Если точная схема невозможна, не подменяй её похожей. Для дополнительного прямоугольного треугольника, если он ещё не показан, можно добавить DRAW: right с вершиной прямого угла на втором месте.
+Образцы начала расчёта без чисел. В своём решении продолжи подходящую формулу подстановкой и ответом по текущей задаче.
 V = π·R²·h/3 = π·OB²·SO/3
-= π·3²·4/3 = 12π.
-SO — высота ⇒ SO ⊥ OB.
-В △SOB по т. Пифагора
-SO² = SB² - OB² = 25 - 9 = 16
-⇒ SO = h = 4.
-Ответ: 12π.
-Конец примера.
-Пример сечения шара:
-TASKS:1
-1.
-Дано: OA = R = 13 см, OO1 = 5 см.
-Найти: S(сеч.).
-DRAW: sphere O O1 A B | 13 5 12
-Решение:
-S(сеч.) = π·r(сеч.)² = π·O1A² = π·12² = 144π.
-OO1 ⊥ плоскости сечения ⇒ OO1 ⊥ O1A.
-В △OO1A по т. Пифагора
-O1A² = OA² - OO1² = 169 - 25 = 144
-⇒ O1A = r(сеч.) = 12.
-Ответ: 144π.
-Конец примера.
-Пример боковой поверхности цилиндра:
-TASKS:1
-1.
-Дано: AB = d = 8 см, AC = 17 см.
-Найти: S(бок.).
-DRAW: cylinder A B C D | 8 15 17
-Решение:
-S(бок.) = 2π·R·h = π·d·h = π·AB·BC
-= π·8·15 = 120π.
-ABCD — прямоугольник ⇒ AB ⊥ BC.
-В △ABC по т. Пифагора
-BC² = AC² - AB² = 289 - 64 = 225
-⇒ BC = h = 15.
-Ответ: 120π.
-Конец примера.
-Пример полной поверхности конуса:
-TASKS:1
-1.
-Дано: SO = h = 12 см, OB = R = 5 см.
-Найти: S(полн.).
-DRAW: cone S O A B | 5 12 13
-Решение:
 S(полн.) = π·R·l + π·R²
 = π·OB·SB + π·OB²
-= π·5·13 + π·5² = 90π.
-SO — высота ⇒ SO ⊥ OB.
-В △SOB по т. Пифагора
-SB² = SO² + OB² = 144 + 25 = 169
-⇒ SB = l = 13.
-Ответ: 90π.
-Конец примера. Решай только задания на фото.`
+S(бок.) = 2π·R·h = π·d·h = π·AB·BC
+S(сеч.) = π·r(сеч.)² = π·O1A²
+Решай только задания на фото.`
 
     // Служебные команды чертежей не попадают в текст решения и уведомлений.
     const DRAW_LINE = /^[ \t>*#`_-]*DRAW[ \t]*[:：][ \t]*([^\r\n]*)/gim
@@ -2520,21 +2471,116 @@ SB² = SO² + OB² = 144 + 25 = 169
       return [Math.min(maxW,maxH*r),Math.min(maxH,maxW/r)]
     }
 
-    function solidFigures({code, points, sizes, sketch}) {
-      const ink = '#152638', blue = '#086CC0', grey = '#62798E'
+    // Восполняем пропущенную сторону только при точном результате.
+    // Длины из DRAW содержат не более трёх знаков после запятой.
+    function drawingLengths(code, sizes) {
+      if (!sizes.length || code === 'ball') return sizes
+      const lengths = sizes.map(s => Math.round(Number(s.replace(',','.'))*1000))
+      function completeTriangle(i,j,k) {
+        const [a,b,c] = [i,j,k].map(n => lengths[n] || 0)
+        if ([a,b,c].filter(Boolean).length !== 2) return
+        const leg = a || b
+        const square = c ? (c-leg)*(c+leg) : a*a+b*b
+        const side = Math.sqrt(square)
+        if (side > 0 && Number.isSafeInteger(square) && Number.isInteger(side)) {
+          lengths[!a ? i : !b ? j : k] = side
+        }
+      }
+      if (code === 'slice') {
+        completeTriangle(1,3,0) // OH, AH, OA
+        if (lengths[3]) lengths[4] = lengths[3]*2
+      } else if (code === 'frustum') {
+        if (lengths[1] && lengths[0]>lengths[1]) lengths[4] = lengths[0]-lengths[1]
+        completeTriangle(2,4,3) // CH, HB, BC
+      } else if (code === 'sphere') completeTriangle(1,2,0)
+      else completeTriangle(0,1,2)
+      return lengths.map(n => n ? String(n/1000).replace('.',',') : '')
+    }
+
+    // Учитываем только явно заданные градусы до начала следующего раздела.
+    function givenAngles(text) {
+      const start = /^[ \t]*Дано\s*[:.]/im.exec(text)
+      if (!start) return []
+      const given = text.slice(start.index+start[0].length)
+        .split(/(?:^|\s)(?:Найти|Доказать|DRAW|Решение|Доказательство|Ответ)\s*[:.]/i,1)[0]
+      const angles = []
+      for (const m of plainCenterIndex(given).matchAll(/∠\s*((?:[A-ZА-ЯЁ]\d?'?){3})\s*=\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*°(?!\s*[-+−·×/])/g)) {
+        const degrees = Number(m[2].replace(',','.'))
+        if (degrees > 0 && degrees < 180) angles.push({name:m[1],degrees})
+      }
+      return angles
+    }
+
+    function drawingAngle(angles, a,b,c) {
+      const names = [a+b+c, c+b+a]
+      return angles.find(info => names.includes(info.name))
+    }
+
+    // Если явная длина в решении противоречит DRAW, отбрасываем весь набор
+    // размеров этой команды. Восстанавливаем только подтверждённые отрезки.
+    function checkedLengths(code,points,sizes,text) {
+      if (!text || code==='sketch' || code==='ball') return sizes
+      const [names,,segments] = GEO_TEMPLATES[code]
+      const labels = names.split(' ')
+      const body = plainCenterIndex(text)
+      const explicit = segments.split(' ').map(segment => {
+        const [p,q] = segment.match(/[A-Z]\d?/g).map(s => points[labels.indexOf(s)])
+        if (!p || !q) return ''
+        const pattern = new RegExp('(?:^|[^∠A-Za-zА-Яа-я0-9])(?:'+p+q+'|'+q+p+')\\s*=\\s*(?:[Rrdhl]\\s*=\\s*)?(\\d{1,5}(?:[.,]\\d{1,3})?)(?=\\s*(?:(?:мм|см|дм|м|км)\\s*)?(?:[.,;](?!\\d)|$))','gm')
+        const values = Array.from(body.matchAll(pattern),m=>Number(m[1].replace(',','.')))
+        const n = values.at(-1)
+        return n && values.every(v=>v===n) ? String(n).replace('.',',') : ''
+      })
+      if (!explicit.some(Boolean)) return sizes
+      const conflict=explicit.some((val,i) => val && sizes[i] && Number(val.replace(',','.'))!==Number(sizes[i].replace(',','.')))
+      return explicit.map((val,i)=>val || (conflict ? '' : sizes[i] || ''))
+    }
+
+    function solidFigures({code, points, sizes, sketch}, text = '') {
+      sizes = checkedLengths(code,points,sizes,text)
+      sizes = drawingLengths(code, sizes)
+      const ink = '#152638', blue = '#476b89', grey = '#758797'
+      const sectionFill = '#eaf0f5'
+      const angles = givenAngles(text)
+      const angle = (i,j,k) => drawingAngle(angles,points[i],points[j],points[k])
+      const tangent = deg => deg>0 && deg<90 ? Math.tan(deg*Math.PI/180) : 0
       let content = '', result = ''
       const path = (d, color = ink, hidden = false, fill = 'none') => {
         content += `<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${hidden ? 1.5 : 2}"${hidden ? ' stroke-dasharray="5 5"' : ''}/>`
       }
       const line = (a,b, color = ink, hidden = false) => path(`M${a}L${b}`,color,hidden)
       const shape = (pts, color = ink, fill = 'none') => path('M' + pts.join('L') + 'Z',color,false,fill)
-      const focus = (...pts) => shape(pts, blue, '#e6f3ff')
+      const focus = (...pts) => shape(pts, blue, sectionFill)
       const ring = (cx,cy,rx,ry,backHidden = true) => {
         const start = `M${cx-rx} ${cy}a${rx} ${ry} 0 0 `
         path(start + '1 ' + 2*rx + ' 0', backHidden ? grey : ink, backHidden)
         path(start + '0 ' + 2*rx + ' 0')
       }
+      // Замкнутый контур без стыков. У частично скрытых окружностей обводим дуги отдельно.
+      const oval = ([cx,cy],rx,ry,fill='none',stroke=ink) => {
+        content += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`
+      }
       const right = ([x,y], dx = 10, dy = -10) => path(`M${x+dx} ${y}v${dy}h${-dx}`,blue)
+      function arc(info,a,[x,y],b,caption=false) {
+        if (!info) return ''
+        const start=Math.atan2(a[1]-y,a[0]-x)
+        const diff=Math.atan2(b[1]-y,b[0]-x)-start
+        const turn=Math.atan2(Math.sin(diff),Math.cos(diff))
+        const len=Math.min(Math.hypot(a[0]-x,a[1]-y),Math.hypot(b[0]-x,b[1]-y))
+        const r=Math.min(23,len*0.32)
+        const at=(t,d)=>[x+d*Math.cos(t),y+d*Math.sin(t)]
+        const color='#905929'
+        path(`M${at(start,r)}A${r} ${r} 0 0 ${turn>0?1:0} ${at(start+turn,r)}`,color)
+        const label=info.degrees ? String(info.degrees).replace('.',',')+'°' : ''
+        const offset=r+24
+        // Если надпись не помещается между лучами, выносим её в заголовок.
+        if (caption || !label || offset*Math.sin(Math.abs(turn)/2)<label.length*3.8 || len<offset+19) {
+          return ' · ∠'+info.name+(label?' = '+label:'')
+        }
+        const [tx,ty]=at(start+turn/2,offset)
+        content += `<text x="${tx}" y="${ty+4}" fill="${color}" font-family="Arial,sans-serif" font-size="13" font-style="normal">${label}</text>`
+        return ''
+      }
       const dot = ([x,y], i, dx = 0, dy = 18) => {
         const label = points[i].replace(/([0-9])/g, '<tspan dy="4" font-size="12">$1</tspan>')
         content += `<circle cx="${x}" cy="${y}" r="2.6" fill="${ink}"/><text x="${x+dx}" y="${y+dy}">${label}</text>`
@@ -2548,14 +2594,17 @@ SB² = SO² + OB² = 144 + 25 = 169
         content = ''
       }
       function triangle(i,j,k, dims, title = 'Прямоугольный треугольник') {
-        const [w,h] = legs(dims[1],dims[0],dims[2],190,126,1.3)
+        const baseAngle=angle(i,k,j), topAngle=angle(j,i,k)
+        const fallback=tangent(90-baseAngle?.degrees) || tangent(topAngle?.degrees) || 1.3
+        const [w,h] = legs(dims[1],dims[0],dims[2],190,126,fallback)
         const x = 160-w/2, y = 22+h
         const a = [x,22], b = [x,y], c = [x+w,y]
         focus(a,b,c)
         right(b)
         dot(a,i,-14,3); dot(b,j,-14,8); dot(c,k,14,7)
         dim(dims[0],x-27,y-h/2+5); dim(dims[1],160,y+21); dim(dims[2],185,y-h/2-9)
-        panel(title + ' ' + points[i] + points[j] + points[k],y+34)
+        const notes=arc(baseAngle,a,c,b)+arc(topAngle,b,a,c)
+        panel(title + ' ' + points[i] + points[j] + points[k]+notes,y+34)
       }
       function legs(i,j,k,maxW,maxH,fallback) {
         return fitGeometry(legRatio(sizes,i,j,k,fallback),maxW,maxH)
@@ -2585,7 +2634,10 @@ SB² = SO² + OB² = 144 + 25 = 169
       } else if (code === 'right') {
         triangle(0,1,2,[0,1,2])
       } else if (code === 'cone') {
-        const ratio=legRatio(sizes,0,1,2,0.75)
+        const baseAngle=angle(0,3,1) || angle(0,3,2)
+        const halfAngle=angle(1,0,3), apex=angle(2,0,3)
+        const fallback=tangent(90-baseAngle?.degrees) || tangent(halfAngle?.degrees) || tangent(apex?.degrees/2) || 0.75
+        const ratio=legRatio(sizes,0,1,2,fallback)
         const [radius,height]=fitGeometry(ratio,112,185)
         const S=[160,24], O=[160,24+height], A=[160-radius,O[1]], B=[160+radius,O[1]]
         const depth=Math.max(22,radius*0.25)
@@ -2599,51 +2651,74 @@ SB² = SO² + OB² = 144 + 25 = 169
         const top=[160,24], left=[160-w,y], mid=[160,y], end=[160+w,y]
         focus(top,mid,end); line(left,top); line(left,mid); right(mid)
         dot(top,0,0,-7); dot(mid,1); dot(left,2,-13,7); dot(end,3,13,7)
-        dim(0,160+w/2,y+20); dim(1,136,y-h/2+6); dim(2,184+w/2,y-h/2-8)
-        panel('Осевое сечение ' + points[0]+points[2]+points[3],y+34)
+        dim(0,160+w/2,y+20); dim(1,160-Math.min(20,w/4),y-h/2+6); dim(2,184+w/2,y-h/2-8)
+        const notes=arc(baseAngle,top,end,mid)+(halfAngle ? arc(halfAngle,mid,top,end) : arc(apex,left,top,end,true))
+        panel('Осевое сечение ' + points[0]+points[2]+points[3]+notes,y+34)
       } else if (code === 'cylinder' || code === 'slice') {
         const axial = code === 'cylinder'
         const centers = axial && points.length === 6
-        const ratio = axial ? legRatio(sizes,0,1,2,1.25) : 212/131
+        const [baseRadius,distance,side] = sizes.map(v => Number(v.replace(',','.')))
+        const diagonalAngle=axial && angle(2,0,1)
+        const ratio = axial ? legRatio(sizes,0,1,2,tangent(90-diagonalAngle?.degrees) || 1.25)
+          : baseRadius && side ? 2*baseRadius/side : 1.4
         const [width,height] = fitGeometry(ratio,212,216)
-        const radius = width/2, depth = Math.max(9,radius*0.25)
-        const top = axial ? depth+(centers?31:14) : 44, bottom = top+height
+        // У низкого цилиндра уменьшаем наклон, оставляя просвет между основаниями.
+        const radius = width/2, depth = Math.min(height*0.28, Math.max(12,radius*0.26))
+        const outerLabels = centers && depth<25
+        const top = depth+(outerLabels ? 32 : 14), bottom = top+height
         const O=[160,bottom], T=[160,top]
-        const x = axial ? radius : 82, offset = axial ? 0 : 17
+        // Проекция хорды на эллипс. Оба её конца лежат на дуге, H — точно посередине.
+        const fraction = axial ? 0 : baseRadius && distance && distance < baseRadius ? distance/baseRadius : 0.6
+        const x = radius*Math.sqrt(1-fraction*fraction), offset = depth*fraction
         const A=[160-x,bottom+offset], B=[160+x,bottom+offset], C=[160+x,top+offset], D=[160-x,top+offset]
-        ring(...O,radius,depth); ring(...T,radius,depth,false)
+        const H=[160,A[1]]
+        // Цветом отмечаем только плоскость ABCD. Дуги оснований видны поверх неё.
+        shape([A,B,C,D],'none',sectionFill)
+        ring(...O,radius,depth)
+        oval(T,radius,depth)
         line([160-radius,top],[160-radius,bottom]); line([160+radius,top],[160+radius,bottom])
-        if (!axial || centers) line(T,O,grey,true)
+        if (centers) line(T,O,grey,true)
+        line(A,B,blue,true); line(D,C,blue)
+        line(A,D,blue); line(B,C,blue)
         if (axial) {
-          line(A,C,blue,true)
-          if (centers) {
-            line(A,B,blue,true); line(D,C,blue)
-            dot(O,4,0,depth+19); dot(T,5,0,-depth-11)
-          }
+          line(A,C,ink,true)
         } else {
-          line(A,B,blue,true); line(D,C,blue); line(A,D,blue); line(B,C,blue)
-          line(O,A,grey,true); line(O,[160,192],blue,true)
-          dot(O,4,12,-6); dot([160,192],5,0,28)
+          line(O,A,grey,true); line(O,H,blue,true)
         }
-        const dx = axial ? 15 : 40
-        dot(A,0,-dx,8); dot(B,1,dx,8); dot(C,2,dx,-2); dot(D,3,-dx,-2)
-        panel('Цилиндр',axial ? bottom+depth+(centers?30:14) : 224)
+        // Если хорда короткая, подписи остаются у точек, вне дуг оснований.
+        if (!axial && radius-x>=32) {
+          dot(A,0,-12,depth-offset+19); dot(B,1,12,depth-offset+19)
+          dot(C,2,14,depth-offset+19); dot(D,3,-14,depth-offset+19)
+        } else {
+          const dx = radius-x+16
+          dot(A,0,-dx,6); dot(B,1,dx,6); dot(C,2,dx,5); dot(D,3,-dx,5)
+        }
+        if (centers) {
+          dot(O,4,0,outerLabels?depth+19:18)
+          dot(T,5,0,outerLabels?-depth-10:-7)
+        } else if (!axial) {
+          dot(O,4,0,depth<25 ? -depth-8 : -8); dot(H,5,0,depth-offset+19)
+        }
+        const sectionName = points.slice(0,4).join('')
+        panel('Цилиндр · сечение ' + sectionName,bottom+depth+(!axial || outerLabels ? 31 : 15))
         if (axial) {
           const [w,h]=fitGeometry(ratio,208,192), x=160-w/2, y=30+h
           const a=[x,y], b=[x+w,y], c=[x+w,30], d=[x,30]
-          focus(a,b,c); line(a,d); line(d,c); right(b,-10)
+          shape([a,b,c,d],blue,sectionFill); line(a,c,ink); right(b,-10)
           dot(a,0,-14,5); dot(b,1,14,5); dot(c,2,14,5); dot(d,3,-14,5)
           if (centers) { dot([160,y],4); dot([160,30],5,0,-13) }
           dim(0,160,y+(centers?39:21))
           dim(1,x+w+25,y-h/2+6); dim(2,160-Math.min(21,w*0.23),y-h/2-7)
-          panel('Осевое сечение ' + points.slice(0,4).join(''),y+(centers?50:34))
+          panel('Осевое сечение ' + sectionName + arc(diagonalAngle,c,a,b),y+(centers?50:34))
         } else {
-          triangle(4,5,0,[1,null,0],'В основании')
-          const a=[72,132], b=[248,132], c=[248,23], d=[72,23]
-          focus(a,b,c,d); right(b,-10)
+          triangle(4,5,0,[1,3,0],'В основании')
+          const [w,h]=fitGeometry(2*x/height,196,155)
+          const left=160-w/2, bottomY=23+h
+          const a=[left,bottomY], b=[left+w,bottomY], c=[left+w,23], d=[left,23]
+          shape([a,b,c,d],blue,sectionFill); right(b,-10)
           dot(a,0,-14,6); dot(b,1,14,6); dot(c,2,14,5); dot(d,3,-14,5)
-          dim(2,272,83)
-          panel('Сечение ' + points.slice(0,4).join(''),152)
+          dim(2,left+w+24,28+h/2); dim(4,160,bottomY+20)
+          panel('Сечение ' + sectionName,bottomY+32)
         }
       } else if (code === 'frustum') {
         const A=[44,172], B=[276,172], C=[218,43], D=[102,43], O=[160,172], T=[160,43], H=[218,172]
@@ -2658,29 +2733,66 @@ SB² = SO² + OB² = 144 + 25 = 169
         dot(a,0,-13,6); dot(b,1,13,6); dot(c,2,12,-6); dot(d,3,-12,-6)
         dot([160,147],4); dot([160,30],5,0,-12); dot(h,6)
         dim(1,188,19); dim(2,197,92); dim(3,268,82)
-        const radius = sizes[0] ? ' · ' + points[4] + points[1] + ' = ' + sizes[0] : ''
-        panel('Осевое сечение ' + points.slice(0,4).join('') + radius,182)
+        dim(0,100,167); dim(4,247,167)
+        panel('Осевое сечение ' + points.slice(0,4).join(''),182)
       } else if (code === 'sphere' || code === 'ball') {
-        const O=[160,112]
-        ring(...O,94,94,false)
+        const R=104, O=[160,120]
+        const [center,foot,end] = points
+        const small = foot+end
+        const planeAngle=code==='sphere' && angle(0,2,1)
+        const axisAngle=code==='sphere' && angle(1,0,2)
+        const withPlane=planeAngle || axisAngle
+        const fallback=tangent(90-planeAngle?.degrees) || tangent(axisAngle?.degrees) || 1.59
+        const ratio=Math.max(0.45,Math.min(3,legRatio(sizes,2,1,0,fallback)))
+        const dist=R/Math.hypot(1,ratio), radius=ratio*dist
+        const tilt=Math.min(0.23,0.34*ratio,0.53/ratio), depth=radius*tilt
+        const y=O[1]+(withPlane?1:-1)*dist*Math.sqrt(1-tilt*tilt)
+        if (withPlane) {
+          const dy=depth+10
+          shape([[11,y+dy],[46,y-dy],[309,y-dy],[274,y+dy]],'#a7b5c2','#f6f8fa')
+        }
+        oval(O,R,R)
         if (code === 'sphere') {
-          const ratio=Math.max(0.45,Math.min(3,legRatio(sizes,2,1,0,1.59)))
-          const dist=94/Math.hypot(1,ratio), radius=ratio*dist, y=112-dist
-          const O1=[160,y], A=[160-radius,y], B=[160+radius,y]
-          const depth=Math.min(16,radius*0.2,(y-18)*0.63)
+          const side=withPlane?1:-1
+          const O1=[160,y], A=[160+side*radius,y], B=[160-side*radius,y]
+          oval(O1,radius,depth,sectionFill,'none')
           ring(...O1,radius,depth)
-          line(A,B,blue,true); line(O,O1,blue,true); line(O,A,blue,true)
-          const mark=Math.min(9,depth*0.68)
-          right(O1,-mark,mark)
-          dot(O,0,9,16); dot(O1,1,16,depth+16); dot(A,2,-14,-2); dot(B,3,14,-2)
-          panel('Сечение шара')
-          triangle(0,1,2,[1,2,0],'Радиус сечения ·')
+          line(O1,B,grey,true)
+          line(A,O1,blue); line(O1,O,blue,true); line(O,A,blue,true)
+          const mark=Math.min(10,depth*0.76)
+          right(O1,side*mark,-side*mark)
+          if (withPlane) {
+            dot(O,0,0,-9)
+            content += '<g stroke="white" stroke-width="3" paint-order="stroke">'
+            dot(O1,1,-17,-8)
+            content += '</g>'
+            dot(A,2,19,10); dot(B,3,-19,10)
+            panel('Сечение шара · '+end+foot+' — проекция '+center+end,Math.max(240,y+depth+29))
+            triangle(0,1,2,[1,2,0],'△')
+          } else {
+            dot(O,0,0,20)
+            if (y-depth > O[1]-R+30) dot(O1,1,0,-depth-9)
+            else dot(O1,1,18,depth+18)
+            dot(A,2,-18,-4); dot(B,3,18,-4)
+            panel('Сечение шара · '+small+' = r(сеч.)',240)
+            // На обоих рисунках A слева, O под O1. Подписи относятся к конкретным отрезкам.
+            const [w,h]=legs(2,1,0,190,126,1.59)
+            const x=160+w/2, top=36
+            const a=[x-w,top], f=[x,top], o=[x,top+h]
+            focus(a,f,o); right(f,-10,10)
+            dot(a,2,-16,5); dot(f,1,17,5); dot(o,0,1,20)
+            dim(2,160,top-11)
+            dim(0,160-18*h/Math.hypot(w,h),top+h/2+5+18*w/Math.hypot(w,h))
+            dim(1,x+23,top+h/2+5)
+            panel('△'+center+foot+end+' · '+center+foot+' ⟂ '+small,top+h+33)
+          }
         } else {
-          ring(...O,94,22)
-          line([66,112],[254,112],blue,true)
-          dot(O,0); dot([66,112],1,-14,6); dot([254,112],2,14,6)
-          dim(0,205,105)
-          panel('Шар и большой круг')
+          const A=[160-R,O[1]], B=[160+R,O[1]]
+          oval(O,R,26,sectionFill,'none')
+          ring(...O,R,26)
+          line(A,O,grey,true); line(O,B,blue)
+          dot(O,0); dot(A,1,-16,6); dot(B,2,16,6)
+          panel('Шар и большой круг · '+points[0]+points[2]+' = R',240)
         }
       } else if (code === 'tangent') {
         const O=[109,113], A=[109,31], P=[272,31]
@@ -2744,7 +2856,7 @@ SB² = SO² + OB² = 144 + 25 = 169
       }
       for (const cmd of commands) {
         const spec = readDrawing(cmd)
-        if (spec && (!diagrams.length || spec.code === 'right')) diagrams.push(solidFigures(spec))
+        if (spec && (!diagrams.length || spec.code === 'right')) diagrams.push(solidFigures(spec,text))
         if (diagrams.length === 2) break
       }
       const blocks = []
